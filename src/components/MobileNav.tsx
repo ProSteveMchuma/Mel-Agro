@@ -86,11 +86,11 @@ export default function MobileNav() {
         <>
             {/* In-flow spacer so page content (and footer) clear the fixed tab bar on all devices */}
             <div
-                className="h-[calc(5.75rem+env(safe-area-inset-bottom,0px))] w-full shrink-0 lg:hidden"
+                className="h-[calc(5.75rem+env(safe-area-inset-bottom,0px))] w-full shrink-0 lg:hidden print:hidden"
                 aria-hidden="true"
             />
             <nav
-                className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md shadow-[0_-5px_20px_rgba(0,0,0,0.03)] lg:hidden z-50 pb-safe"
+                className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md shadow-[0_-5px_20px_rgba(0,0,0,0.03)] lg:hidden print:hidden z-50 pb-safe"
                 aria-label="Primary"
             >
                 <div className="flex items-center justify-around">

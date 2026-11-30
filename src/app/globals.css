@@ -147,3 +147,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
+
+/* Print brand colours (table headers, stat tiles, logo) exactly as designed. */
+.print-exact,
+.print-exact * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
