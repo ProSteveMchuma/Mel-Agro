@@ -24,6 +24,12 @@ test('WhatsApp FAB clears sticky CTA and MobileNav with safe-area offsets', () =
     assert.match(source, /6rem\+env\(safe-area-inset-bottom/);
 });
 
+test('WhatsApp FAB is hidden on admin portal pages', () => {
+    const source = readFileSync(join(root, 'src/components/WhatsAppButton.tsx'), 'utf8');
+    assert.match(source, /pathname\.startsWith\("\/dashboard\/admin\/"\)/);
+    assert.match(source, /return null;/);
+});
+
 test('PDP sticky add-to-cart uses safe-area padding', () => {
     const source = readFileSync(join(root, 'src/components/ProductDetails.tsx'), 'utf8');
     assert.match(source, /pb-\[calc\(0\.75rem\+env\(safe-area-inset-bottom/);
