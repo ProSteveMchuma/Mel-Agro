@@ -36,3 +36,10 @@ test('order details page surfaces API errors and normalizes date-only values', (
   assert.match(source, /error instanceof Error \? error\.message/);
   assert.match(source, /payments\.manage/);
 });
+
+test('archive and unarchive order actions validate without extra fields', () => {
+  assert.equal(adminOrderMutationSchema.parse({ action: 'archive', orderId: 'abc123' }).action, 'archive');
+  assert.equal(adminOrderMutationSchema.parse({ action: 'unarchive', orderId: 'abc123' }).action, 'unarchive');
+  assert.throws(() => adminOrderMutationSchema.parse({ action: 'archive' }));
+  assert.throws(() => adminOrderMutationSchema.parse({ action: 'delete', orderId: 'abc123' }));
+});

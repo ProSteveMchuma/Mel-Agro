@@ -422,6 +422,19 @@ export default function AdminOrderDetailsPage() {
         }
     };
 
+    const handleToggleArchive = async () => {
+        if (!order) return;
+        const archive = !order.archived;
+        const t = toast.loading(archive ? 'Archiving order…' : 'Restoring order…');
+        try {
+            await postJson('/api/admin/orders', { action: archive ? 'archive' : 'unarchive', orderId: order.id });
+            setOrder({ ...order, archived: archive, archivedAt: archive ? new Date().toISOString() : null });
+            toast.success(archive ? 'Order archived. It is hidden from the order list but nothing was deleted.' : 'Order restored to the order list', { id: t });
+        } catch (err: any) {
+            toast.error(err?.message || 'Could not update the order', { id: t });
+        }
+    };
+
     if (!order) {
         return <div className="p-8 text-center text-gray-500">Loading order details...</div>;
     }
@@ -448,6 +461,9 @@ export default function AdminOrderDetailsPage() {
                     <div className="flex items-center gap-3 mb-2">
                         <span className="px-2 py-0.5 bg-gray-100 text-[10px] font-black text-gray-500 rounded-md uppercase tracking-widest border border-gray-200">Order ID</span>
                         <h1 className="text-3xl font-black text-gray-900 tracking-tighter uppercase">#{order.id.slice(0, 8)}</h1>
+                        {order.archived ? (
+                            <span className="px-2 py-0.5 bg-gray-900 text-[10px] font-black text-white rounded-md uppercase tracking-widest">Archived</span>
+                        ) : null}
                         {order.orderChannel === 'whatsapp' ? (
                             <span className="px-2 py-0.5 bg-green-50 text-[10px] font-black text-green-700 rounded-md uppercase tracking-widest border border-green-200">WhatsApp</span>
                         ) : null}
@@ -491,6 +507,13 @@ export default function AdminOrderDetailsPage() {
                     >
                         <span>{pickup ? '🏪' : '🚚'}</span> {pickup ? 'Collection Slip' : 'Delivery Note'}
                     </Link>
+                    <button
+                        type="button"
+                        onClick={handleToggleArchive}
+                        className="px-6 py-3 bg-white border border-gray-200 text-gray-900 rounded-xl hover:bg-gray-50 text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 flex items-center gap-2 shadow-sm"
+                    >
+                        <span>🗄️</span> {order.archived ? 'Restore order' : 'Archive order'}
+                    </button>
                 </div>
             </div>
 

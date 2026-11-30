@@ -52,7 +52,7 @@ export async function GET(request: Request) {
   const payment = paymentValues.has(params.get('payment') || '') ? params.get('payment') : null;
   const rawSearch = (params.get('q') || '').trim().slice(0, 120);
   const search = rawSearch.toLowerCase();
-  const view = ['attention', 'unfulfilled', 'unpaid', 'completed'].includes(params.get('view') || '') ? params.get('view') : 'all';
+  const view = ['attention', 'unfulfilled', 'unpaid', 'completed', 'archived'].includes(params.get('view') || '') ? params.get('view') : 'all';
   const sort = ['oldest', 'highest', 'lowest'].includes(params.get('sort') || '') ? params.get('sort')! : 'newest';
   const field = sort === 'highest' || sort === 'lowest' ? 'total' : 'date';
   const direction = sort === 'oldest' || sort === 'lowest' ? 'asc' : 'desc';
@@ -61,7 +61,9 @@ export async function GET(request: Request) {
   const seen = new Set<string>();
   const rowMatches = (data: Record<string, unknown>, id: string) => {
     const paymentMatches = !payment || (payment === 'Unpaid' ? data.paymentStatus !== 'Paid' : data.paymentStatus === payment);
-    const viewMatches = view === 'all' || (view === 'attention' && (data.status === 'Pending Payment' || data.paymentStatus === 'Failed')) || (view === 'unfulfilled' && (data.status === 'Processing' || data.status === 'Ready for Collection' || data.status === 'Shipped')) || (view === 'unpaid' && data.paymentStatus !== 'Paid') || (view === 'completed' && (data.status === 'Delivered' || data.status === 'Collected'));
+    // Archived orders only show in the Archived view; every other view hides them.
+    if ((view === 'archived') !== (data.archived === true)) return false;
+    const viewMatches = view === 'all' || view === 'archived' || (view === 'attention' && (data.status === 'Pending Payment' || data.paymentStatus === 'Failed')) || (view === 'unfulfilled' && (data.status === 'Processing' || data.status === 'Ready for Collection' || data.status === 'Shipped')) || (view === 'unpaid' && data.paymentStatus !== 'Paid') || (view === 'completed' && (data.status === 'Delivered' || data.status === 'Collected'));
     return viewMatches && (!status || data.status === status) && paymentMatches && (!search || includes(data, id, search));
   };
   if (rawSearch && !cursor) {
@@ -110,6 +112,14 @@ export async function POST(request: Request) {
         transaction.update(orderRef, { status: 'Processing', processingAt: now, updatedAt: now, statusHistory: FieldValue.arrayUnion({ status: 'Processing', at: now, by: actor.email || actor.uid }) });
         transaction.set(adminDb.collection('adminAuditLog').doc(), { action: 'order_processing_started', actorId: actor.uid, actorEmail: actor.email || null, targetId: input.orderId, before: { status: order.status }, after: { status: 'Processing' }, createdAt: now });
         return { kind: 'processing' as const, order: { id: input.orderId, ...order, status: 'Processing' } as Record<string, any> };
+      }
+      if (input.action === 'archive' || input.action === 'unarchive') {
+        const archived = input.action === 'archive';
+        if ((order.archived === true) === archived) return { kind: 'archive' as const };
+        const by = actor.email || actor.uid;
+        transaction.update(orderRef, archived ? { archived: true, archivedAt: now, archivedBy: by, updatedAt: now } : { archived: false, archivedAt: null, archivedBy: null, restoredAt: now, restoredBy: by, updatedAt: now });
+        transaction.set(adminDb.collection('adminAuditLog').doc(), { action: archived ? 'order_archived' : 'order_unarchived', actorId: actor.uid, actorEmail: actor.email || null, targetId: input.orderId, before: { archived: order.archived === true }, after: { archived }, createdAt: now });
+        return { kind: 'archive' as const };
       }
       if (input.paymentStatus === 'Paid' && !input.transaction) throw new Error('TRANSACTION_REQUIRED');
       const update: Record<string, unknown> = { paymentStatus: input.paymentStatus, updatedAt: now };

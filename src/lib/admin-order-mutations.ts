@@ -18,6 +18,9 @@ export const paymentTransactionSchema = z.object({
 
 export const adminOrderMutationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('start_processing'), orderId: z.string().min(1).max(200) }),
+  /** Hide an order from the default admin queue. Nothing is deleted; `unarchive` restores it. */
+  z.object({ action: z.literal('archive'), orderId: z.string().min(1).max(200) }),
+  z.object({ action: z.literal('unarchive'), orderId: z.string().min(1).max(200) }),
   z.object({
     action: z.literal('payment_status'),
     orderId: z.string().min(1).max(200),
