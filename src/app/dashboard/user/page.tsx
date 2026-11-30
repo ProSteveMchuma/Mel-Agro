@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useMessages } from "@/context/MessageContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { InvoiceTemplate } from "@/components/documents/InvoiceTemplate";
+import { DocumentPdfActions } from '@/components/documents/DocumentPdfActions';
 import { ReceiptTemplate } from "@/components/documents/ReceiptTemplate";
 import { ReceiptPrintActions } from "@/components/documents/ReceiptPrintActions";
 import type { ThermalWidthMm } from "@/lib/thermal-receipt";
@@ -1186,7 +1187,7 @@ function UserDashboardInner() {
                             </span>
                             <div className="flex gap-2">
                                 {printMode !== 'receipt' ? (
-                                    <button onClick={() => window.print()} className="bg-melagri-primary px-6 py-2 rounded-xl text-sm font-bold hover:bg-melagri-secondary transition-all">Print Document</button>
+                                    <DocumentPdfActions kind={printMode === 'invoice' ? 'invoice' : 'delivery-note'} order={printOrder} tone="dark" />
                                 ) : null}
                                 <button onClick={() => { setPrintMode(null); setPrintOrder(null); }} className="bg-gray-700 px-6 py-2 rounded-xl text-sm font-bold hover:bg-gray-600 transition-all">Close</button>
                             </div>

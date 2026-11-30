@@ -12,6 +12,7 @@ import { skipImageOptimizer } from "@/lib/product-image";
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { InvoiceTemplate } from "@/components/documents/InvoiceTemplate";
+import { DocumentPdfActions } from '@/components/documents/DocumentPdfActions';
 import { ReceiptTemplate } from "@/components/documents/ReceiptTemplate";
 import { ReceiptPrintActions } from "@/components/documents/ReceiptPrintActions";
 import { format } from "date-fns";
@@ -156,7 +157,7 @@ function OrderSuccessContent() {
                         </div>
                         <div className="flex gap-4">
                             {activeDocument === 'invoice' ? (
-                                <button onClick={() => window.print()} className="bg-melagri-primary px-4 py-2 rounded-lg hover:bg-melagri-secondary text-sm font-bold">Print / Save PDF</button>
+                                <DocumentPdfActions kind="invoice" order={order as Order} tone="dark" />
                             ) : null}
                             <button onClick={() => setActiveDocument(null)} className="bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600 text-sm font-bold">Close</button>
                         </div>
