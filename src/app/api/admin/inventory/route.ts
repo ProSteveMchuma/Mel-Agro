@@ -41,6 +41,7 @@ async function recentSales() {
   for (const document of snapshot.docs) {
     const order = document.data();
     if (String(order.status || "").toLowerCase() === "cancelled") continue;
+    if (order.archived === true) continue;
     for (const item of Array.isArray(order.items) ? order.items : []) {
       const id = String(item.id || item.productId || "");
       if (id) values.set(id, (values.get(id) || 0) + Number(item.quantity || 0));

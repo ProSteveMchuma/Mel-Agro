@@ -1,4 +1,4 @@
-import { AggregateField, FieldPath } from 'firebase-admin/firestore';
+import { FieldPath } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth-server';
 import { adminDb } from '@/lib/firebase-admin';
@@ -96,8 +96,9 @@ export async function GET(request: Request) {
   // The Archived orders page shows how many orders are archived and what they add up to.
   let archiveSummary: { count: number; total: number } | null = null;
   if (view === 'archived' && !params.get('cursor')) {
-    const totals = await adminDb.collection('orders').where('archived', '==', true).aggregate({ count: AggregateField.count(), total: AggregateField.sum('total') }).get().catch(() => null);
-    if (totals) archiveSummary = { count: totals.data().count || 0, total: totals.data().total || 0 };
+    // A projection, not sum(): a filtered sum() needs a composite index production lacks.
+    const archivedSnapshot = await adminDb.collection('orders').where('archived', '==', true).select('total').get().catch(() => null);
+    if (archivedSnapshot) archiveSummary = { count: archivedSnapshot.size, total: archivedSnapshot.docs.reduce((sum, doc) => sum + (Number(doc.data().total) || 0), 0) };
   }
   return NextResponse.json({ success: true, orders, nextCursor: hasMore ? nextCursor : null, hasMore, scanned, searchLimited: Boolean(search && scanned >= 500), archiveSummary });
 }

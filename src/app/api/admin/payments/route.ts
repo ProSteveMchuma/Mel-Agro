@@ -5,6 +5,7 @@ import { filterByRange, type DateRange } from "@/lib/analytics-aggregations";
 import { applyRefundFilter, failureBreakdown, paymentKpis, refundAudit, stuckStkSessions, unmatchedC2BSummary, type C2bRecord, type RefundFilter, type RefundRecord } from "@/lib/payments-intelligence";
 import type { Order } from "@/types";
 
+import { activeOrders } from "@/lib/order-archive";
 const ranges = new Set<DateRange>(["7d", "30d", "90d", "all"]);
 const refundFilters = new Set<RefundFilter>(["all", "pending", "stuck", "reversed", "failed"]);
 
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
     adminDb.collection("c2bPayments").orderBy("recordedAt", "desc").limit(300).get(),
     adminDb.collection("refunds").orderBy("initiatedAt", "desc").limit(200).get(),
   ]);
-  const orders = ordersSnapshot.docs.map((document) => ({ id: document.id, ...document.data() })) as Order[];
+  const orders = activeOrders(ordersSnapshot.docs.map((document) => ({ id: document.id, ...document.data() })) as Order[]);
   const c2b = c2bSnapshot.docs.map((document) => ({ id: document.id, ...document.data() })) as C2bRecord[];
   const refunds = refundsSnapshot.docs.map((document) => ({ id: document.id, ...document.data() })) as RefundRecord[];
   const rangedOrders = filterByRange(orders, range);
