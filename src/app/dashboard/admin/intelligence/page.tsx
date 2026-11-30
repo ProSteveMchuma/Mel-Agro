@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useUsers } from "@/context/UserContext";
 import { useOrders } from "@/context/OrderContext";
+import { activeOrders } from "@/lib/order-archive";
 import { CATEGORY_ICONS } from "@/components/SidebarCategories";
 import Link from "next/link";
 import { getAuth } from "firebase/auth";
@@ -18,7 +19,9 @@ const fmtPct = (n: number) => `${n.toFixed(1)}%`;
 
 export default function IntelligencePage() {
     const { users } = useUsers();
-    const { orders } = useOrders();
+    const { orders: liveOrders } = useOrders();
+    // Archived orders are kept in the database but left out of dashboard totals.
+    const orders = useMemo(() => activeOrders(liveOrders), [liveOrders]);
     const [cartCount, setCartCount] = useState<number | null>(null);
     const [serverReorders, setServerReorders] = useState<Array<{ userId: string; productId: string; productName: string; userName: string; phone: string; daysUntilExpected: number; confidence: string; lastPrice: number; recommendedQuantity: number; alreadyReminded: boolean }>>([]);
     const [reorderBusy, setReorderBusy] = useState<string | null>(null);

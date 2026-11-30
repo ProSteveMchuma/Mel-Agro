@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOrders } from "@/context/OrderContext";
+import { activeOrders } from "@/lib/order-archive";
 import { useProducts } from "@/context/ProductContext";
 import { useUsers } from "@/context/UserContext";
 import { useAuth } from "@/context/AuthContext";
@@ -43,7 +44,9 @@ interface AnalyticsOverview {
 }
 
 export default function AdminDashboard() {
-    const { orders } = useOrders();
+    const { orders: liveOrders } = useOrders();
+    // Archived orders are kept in the database but left out of dashboard totals.
+    const orders = useMemo(() => activeOrders(liveOrders), [liveOrders]);
     const { products } = useProducts();
     const { users } = useUsers();
     const { user } = useAuth();

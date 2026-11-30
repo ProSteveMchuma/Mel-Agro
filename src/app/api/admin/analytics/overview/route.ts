@@ -78,7 +78,7 @@ export async function GET(request: Request) {
 
         const funnel = summariseFunnels((funnelsSnap?.docs || []).map(doc => doc.data() as FunnelDoc));
         const traffic = trafficDelta(todayTraffic?.data(), yesterdayTraffic?.data());
-        const paidToday = (todayOrdersSnap?.docs || []).filter(doc => doc.data()?.paymentStatus === 'Paid').length;
+        const paidToday = (todayOrdersSnap?.docs || []).filter(doc => doc.data()?.paymentStatus === 'Paid' && doc.data()?.archived !== true).length;
         const demand = demandInsight(searches[0] || null);
         const bottleneck = bottleneckInsight(funnel);
 

@@ -117,6 +117,10 @@ export interface Order {
     returnReviewedBy?: string;
     returnReviewNote?: string;
     internalNotes?: string;
+    /** Set when an admin archives the order. Archived orders stay in the database and can be restored. */
+    archived?: boolean;
+    archivedAt?: string | null;
+    archivedBy?: string | null;
     /** First shop page this browser opened on the day the order was placed. A path, not an address. */
     entryPath?: string;
     /** Last product, category, or brand page that browser opened that day. One path, not an address. */

@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { requirePermission } from "@/lib/auth-server";
 import type { Order } from "@/types";
 import { nairobiRangeUtc } from "@/lib/nairobi-range";
+import { activeOrders } from "@/lib/order-archive";
 
 const querySchema = z.object({
   start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   if (endExclusive.getTime() - start.getTime() > 366 * 86400000) return NextResponse.json({ success: false, message: "Reports are limited to a maximum of 366 days." }, { status: 400 });
   const snapshot = await adminDb.collection("orders").where("date", ">=", start.toISOString()).where("date", "<", endExclusive.toISOString()).orderBy("date", "desc").limit(5001).get();
   const truncated = snapshot.size > 5000;
-  const orders = snapshot.docs.slice(0, 5000).map((document) => ({ id: document.id, ...document.data() })) as Array<Order & { userId?: string; refundStatus?: string; refundAmount?: number }>;
+  const orders = activeOrders(snapshot.docs.slice(0, 5000).map((document) => ({ id: document.id, ...document.data() })) as Array<Order & { userId?: string; refundStatus?: string; refundAmount?: number }>);
   if (parsed.data.format === "csv") {
     const header = ["Order ID", "Date", "Customer", "County", "Payment method", "Payment status", "Fulfillment status", "Gross total", "Refund status", "Refund amount"];
     const rows = orders.map((order) => [order.id, order.date, order.userName || order.userEmail || order.userId || "Guest", order.shippingAddress?.county || "", order.paymentMethod || "", order.paymentStatus || "Unpaid", order.status || "", order.total || 0, order.refundStatus || "", order.refundAmount || 0]);
