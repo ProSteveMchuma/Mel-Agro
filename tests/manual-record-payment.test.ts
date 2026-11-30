@@ -53,3 +53,13 @@ test('archived orders are left out of admin totals', async () => {
   const summary = readFileSync(join(process.cwd(), 'src/app/api/admin/reports/summary/route.ts'), 'utf8');
   assert.match(summary, /where\("archived", "==", true\)\.count\(\)/);
 });
+
+test('archived orders have their own admin page and menu link', async () => {
+  const { permissionForAdminPath } = await import('../src/lib/admin-permissions.ts');
+  assert.equal(permissionForAdminPath('/dashboard/admin/orders/archived'), 'orders.manage');
+  const layout = readFileSync(join(process.cwd(), 'src/app/dashboard/admin/layout.tsx'), 'utf8');
+  assert.match(layout, /name: 'Archived orders', href: '\/dashboard\/admin\/orders\/archived'/);
+  const page = readFileSync(join(process.cwd(), 'src/app/dashboard/admin/orders/archived/page.tsx'), 'utf8');
+  assert.match(page, /view: "archived"/);
+  assert.match(page, /action: "unarchive"/);
+});

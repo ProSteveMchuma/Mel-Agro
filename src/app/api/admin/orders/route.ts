@@ -1,4 +1,4 @@
-import { FieldPath } from 'firebase-admin/firestore';
+import { AggregateField, FieldPath } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/auth-server';
 import { adminDb } from '@/lib/firebase-admin';
@@ -93,7 +93,13 @@ export async function GET(request: Request) {
   const hasMore = matches.length > PAGE_SIZE || !exhausted;
   const orders = matches.slice(0, PAGE_SIZE);
   const last = orders.at(-1); const nextCursor = last ? encode({ value: field === 'total' ? Number(last.total || 0) : String(last.date || ''), id: last.id }) : null;
-  return NextResponse.json({ success: true, orders, nextCursor: hasMore ? nextCursor : null, hasMore, scanned, searchLimited: Boolean(search && scanned >= 500) });
+  // The Archived orders page shows how many orders are archived and what they add up to.
+  let archiveSummary: { count: number; total: number } | null = null;
+  if (view === 'archived' && !params.get('cursor')) {
+    const totals = await adminDb.collection('orders').where('archived', '==', true).aggregate({ count: AggregateField.count(), total: AggregateField.sum('total') }).get().catch(() => null);
+    if (totals) archiveSummary = { count: totals.data().count || 0, total: totals.data().total || 0 };
+  }
+  return NextResponse.json({ success: true, orders, nextCursor: hasMore ? nextCursor : null, hasMore, scanned, searchLimited: Boolean(search && scanned >= 500), archiveSummary });
 }
 
 const mutationSchema = adminOrderMutationSchema;
