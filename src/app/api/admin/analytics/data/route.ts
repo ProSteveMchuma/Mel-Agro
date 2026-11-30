@@ -5,6 +5,7 @@ import { dateRangeCutoff, type DateRange } from "@/lib/analytics-aggregations";
 import { nairobiClock, sumVisitClock, type VisitClockDoc } from "@/lib/nairobi-clock";
 import { summariseFunnels, type FunnelDoc } from "@/lib/storefront-analytics";
 import { rollupVisitBreakdown } from "@/lib/commerce-ops";
+import { activeOrders } from "@/lib/order-archive";
 
 const ranges = new Set<DateRange>(["7d", "30d", "90d", "12m", "all"]);
 
@@ -95,7 +96,7 @@ export async function GET(request: Request) {
     };
     return NextResponse.json({
       success: true,
-      orders: snapshot.docs.slice(0, 2500).map((document) => ({ id: document.id, ...document.data() })),
+      orders: activeOrders(snapshot.docs.slice(0, 2500).map((document) => ({ id: document.id, ...document.data() }))),
       truncated: snapshot.size > 2500,
       generatedAt: new Date().toISOString(),
       storefront,

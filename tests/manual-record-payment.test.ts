@@ -43,3 +43,13 @@ test('archive and unarchive order actions validate without extra fields', () => 
   assert.throws(() => adminOrderMutationSchema.parse({ action: 'archive' }));
   assert.throws(() => adminOrderMutationSchema.parse({ action: 'delete', orderId: 'abc123' }));
 });
+
+test('archived orders are left out of admin totals', async () => {
+  const { activeOrders, isArchivedOrder } = await import('../src/lib/order-archive.ts');
+  const rows = [{ id: 'a', total: 100 }, { id: 'b', total: 50, archived: true }, { id: 'c', total: 25, archived: false }];
+  assert.deepEqual(activeOrders(rows).map((row) => row.id), ['a', 'c']);
+  assert.equal(activeOrders(rows).reduce((sum, row) => sum + row.total, 0), 125);
+  assert.equal(isArchivedOrder(rows[1]), true);
+  const summary = readFileSync(join(process.cwd(), 'src/app/api/admin/reports/summary/route.ts'), 'utf8');
+  assert.match(summary, /where\("archived", "==", true\)\.count\(\)/);
+});
