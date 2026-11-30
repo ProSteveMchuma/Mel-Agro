@@ -1,7 +1,7 @@
 import React from 'react';
 import { Order } from '@/context/OrderContext';
 import { useSettings } from '@/context/SettingsContext';
-import Logo from '../Logo';
+import { BRAND_GREEN, DocumentBrandMark } from './DocumentBrandMark';
 import { PICKUP_STORE, isPickupOrder } from '@/lib/pickup';
 import { resolveDocumentBranding } from '@/lib/document-branding';
 
@@ -24,12 +24,12 @@ export const DeliveryNoteTemplate: React.FC<DeliveryNoteTemplateProps> = ({ orde
     const showLogo = documents.showLogo !== false;
 
     return (
-        <div className="bg-white p-8 max-w-4xl mx-auto font-sans text-gray-900 print:max-w-none" id="delivery-note-template">
-            <div className="flex flex-col md:flex-row justify-between items-start mb-12 border-b-4 border-gray-900 pb-8 gap-6">
+        <div className="bg-white p-8 max-w-4xl mx-auto font-sans text-gray-900 print:max-w-none print:p-0 print-exact" id="delivery-note-template">
+            <div className="flex flex-col md:flex-row print:flex-row justify-between items-start mb-12 border-b-4 pb-8 gap-6" style={{ borderColor: BRAND_GREEN }}>
                 <div>
                     <h1
                         className="text-4xl font-black mb-2 tracking-tighter uppercase"
-                        style={{ color: documents.primaryColor || '#111827' }}
+                        style={{ color: documents.primaryColor || BRAND_GREEN }}
                     >
                         {title}
                     </h1>
@@ -47,7 +47,7 @@ export const DeliveryNoteTemplate: React.FC<DeliveryNoteTemplateProps> = ({ orde
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={brand.logoUrl} alt={brand.companyName} className="h-12 w-auto mb-4 object-contain" />
                         ) : (
-                            <Logo className="mb-4 scale-125 origin-right" />
+                            <DocumentBrandMark className="mb-4" />
                         )
                     )}
                     <div className="text-xl font-black text-gray-900 mb-1">{brand.companyName}</div>
@@ -59,7 +59,7 @@ export const DeliveryNoteTemplate: React.FC<DeliveryNoteTemplateProps> = ({ orde
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-12 mb-12">
                 <div>
                     <h3 className="text-gray-500 uppercase text-xs font-bold tracking-wider mb-4">
                         {pickup ? 'Collecting Customer' : 'Deliver To'}

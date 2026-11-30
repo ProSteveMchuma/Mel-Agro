@@ -1,7 +1,7 @@
 import React from 'react';
 import { Order } from '@/context/OrderContext';
 import { useSettings } from '@/context/SettingsContext';
-import Logo from '../Logo';
+import { BRAND_GREEN, DocumentBrandMark } from './DocumentBrandMark';
 import { DEFAULT_DOCUMENT_SETTINGS, resolveDocumentBranding, type DocumentTemplateSettings } from '@/lib/document-branding';
 import { computeOrderDocumentTotals } from '@/lib/document-totals';
 
@@ -29,8 +29,8 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order, setting
     const totals = computeOrderDocumentTotals(order, tax);
 
     return (
-        <div className="bg-white p-8 max-w-4xl mx-auto font-sans text-gray-900 print:max-w-none" id="invoice-template">
-            <div className="flex flex-col md:flex-row justify-between items-start mb-12 border-b-4 border-gray-900 pb-8 gap-6">
+        <div className="bg-white p-8 max-w-4xl mx-auto font-sans text-gray-900 print:max-w-none print:p-0 print-exact" id="invoice-template">
+            <div className="flex flex-col md:flex-row print:flex-row justify-between items-start mb-12 border-b-4 pb-8 gap-6" style={{ borderColor: BRAND_GREEN }}>
                 <div>
                     <h1 className="text-5xl font-black mb-2 tracking-tighter" style={{ color: docSettings.primaryColor }}>{docSettings.invoiceTitle}</h1>
                     <p className="text-gray-400 font-mono text-xs">#{order.id}</p>
@@ -39,13 +39,13 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order, setting
                         <p className="text-xs text-gray-500 mt-2 font-mono">KRA PIN: {brand.taxId}</p>
                     ) : null}
                 </div>
-                <div className="md:text-right flex flex-col items-end">
+                <div className="md:text-right print:text-right flex flex-col items-end">
                     {docSettings.showLogo && (
                         brand.logoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={brand.logoUrl} alt={brand.companyName} className="h-12 w-auto mb-4 object-contain" />
                         ) : (
-                            <Logo className="mb-4 scale-125 origin-right" />
+                            <DocumentBrandMark className="mb-4" />
                         )
                     )}
                     <div className="text-xl font-black text-gray-900 mb-1">{brand.companyName}</div>
@@ -56,7 +56,7 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order, setting
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-12 mb-12">
                 <div>
                     <h3 className="text-gray-500 uppercase text-xs font-bold tracking-wider mb-4">Bill To</h3>
                     {order.userName && order.userName !== 'User' && (
@@ -67,7 +67,7 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order, setting
                     <div className="text-gray-600 mt-1">{order.shippingAddress?.details || 'Address not provided'}</div>
                     <div className="text-gray-600">{order.shippingAddress?.county || ''}</div>
                 </div>
-                <div className="md:text-right">
+                <div className="md:text-right print:text-right">
                     <div className="mb-4">
                         <span className="text-gray-500 uppercase text-xs font-bold tracking-wider mr-4">Invoice Date</span>
                         <span className="font-medium">{new Date(order.date).toLocaleDateString()}</span>
