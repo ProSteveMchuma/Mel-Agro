@@ -8,6 +8,8 @@ import Image from "next/image";
 import { toast } from "react-hot-toast";
 import { skipImageOptimizer } from "@/lib/product-image";
 import { getAuth } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import {
     fulfillmentStepsFor,
     isPickupOrder,
@@ -65,9 +67,22 @@ export default function AdminOrderDetailsPage() {
         method: 'Cash'
     });
 
+    // The live order feed only holds the 500 newest orders. Older ones (often archived)
+    // are read directly so they can still be opened, viewed and restored.
+    const [fetchedOrder, setFetchedOrder] = useState<any>(null);
+    const fetchedOrderFor = useRef<string | null>(null);
+    useEffect(() => {
+        const id = typeof params.id === 'string' ? params.id : null;
+        if (!id || orders.some(o => o.id === id) || fetchedOrderFor.current === id) return;
+        fetchedOrderFor.current = id;
+        getDoc(doc(db, 'orders', id))
+            .then((snap) => { if (snap.exists()) setFetchedOrder({ id: snap.id, ...snap.data() }); })
+            .catch((error) => console.warn('Could not load order directly:', error));
+    }, [params.id, orders]);
+
     useEffect(() => {
         if (params.id) {
-            const foundOrder = orders.find(o => o.id === params.id);
+            const foundOrder = orders.find(o => o.id === params.id) || (fetchedOrder?.id === params.id ? fetchedOrder : null);
             if (foundOrder) {
                 setOrder(foundOrder);
                 setPaymentRecord(prev => ({ ...prev, amount: foundOrder.total }));
@@ -80,7 +95,7 @@ export default function AdminOrderDetailsPage() {
                 }
             }
         }
-    }, [params.id, orders]);
+    }, [params.id, orders, fetchedOrder]);
 
     const handleRecordPayment = async () => {
         if (!canRecordPayment) {

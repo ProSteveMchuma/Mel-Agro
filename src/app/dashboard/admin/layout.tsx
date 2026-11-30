@@ -103,6 +103,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             )
         },
         {
+            name: 'Archived orders', href: '/dashboard/admin/orders/archived', icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v11a2 2 0 002 2h12a2 2 0 002-2V7M4 7l2-3h12l2 3M4 7h16M10 11h4" />
+                </svg>
+            )
+        },
+        {
             name: 'Fulfillment', href: '/dashboard/admin/fulfillment', icon: (
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
@@ -238,7 +245,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         if (/logistics|operations/.test(href)) return 'Operations';
         return 'System';
     };
-    const isActive = (href: string) => href === '/dashboard/admin' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+    const isActive = (href: string) => {
+        if (href === '/dashboard/admin') return pathname === href;
+        // The Archived orders page sits under /orders but has its own menu item.
+        if (href === '/dashboard/admin/orders' && pathname.startsWith('/dashboard/admin/orders/archived')) return false;
+        return pathname === href || pathname.startsWith(`${href}/`);
+    };
     const groupOrder = ['Overview', 'Commerce', 'Catalogue', 'Customers', 'Intelligence', 'Operations', 'System'];
     const groupedMenuItems = menuItems.filter((item) => {
         const permission = permissionForAdminPath(item.href);

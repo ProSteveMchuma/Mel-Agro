@@ -11,6 +11,7 @@ import {
 } from "@/lib/operational-alerts";
 import type { Order, Product } from "@/types";
 
+import { activeOrders } from "@/lib/order-archive";
 function finite(value: number) {
     return Number.isFinite(value) ? value : null;
 }
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
         adminDb.collection("orders").orderBy("date", "desc").limit(2000).get(),
         adminDb.collection("products").limit(1000).get(),
     ]);
-    const orders = ordersSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(ordersSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[]);
     const products = productsSnap.docs.map((doc) => {
         const data = doc.data();
         return {

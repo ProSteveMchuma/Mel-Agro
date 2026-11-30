@@ -5,6 +5,7 @@ import { buildInventoryRecommendations, findSearchDemandGaps } from '@/lib/produ
 import type { Order, Product } from '@/types';
 import { catalogueSeoSummary } from '@/lib/seo-quality';
 
+import { activeOrders } from '@/lib/order-archive';
 export async function GET(request: Request) {
     const auth = await requirePermission(request, 'analytics.view');
     if (!auth.ok) return NextResponse.json({ success: false, message: auth.message }, { status: 401 });
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
         adminDb.collection('analytics_search_terms').orderBy('count', 'desc').limit(100).get(),
         adminDb.collection('analytics_products').limit(1000).get(),
     ]);
-    const orders = ordersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(ordersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[]);
     const products = productsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
     const searches = searchesSnap.docs.map(doc => ({ term: String(doc.data().term || ''), count: Number(doc.data().count || 0) }));
     const performance = performanceSnap.docs.map(doc => {

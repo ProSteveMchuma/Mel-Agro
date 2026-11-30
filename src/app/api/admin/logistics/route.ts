@@ -41,6 +41,7 @@ export async function GET(request: Request) {
   for (const document of ordersSnapshot.docs) {
     const order = document.data();
     if (order.paymentStatus !== "Paid") continue;
+    if (order.archived === true) continue;
     const county = String(order.shippingAddress?.county || "");
     const zone =
       zones.find((item) => Array.isArray(item.regions) && item.regions.includes(county)) ||

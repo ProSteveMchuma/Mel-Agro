@@ -7,6 +7,7 @@ import type { Order, Product } from '@/types';
 import { classifyPaymentHealth, deliveryEtaAccuracy } from '@/lib/fulfillment-intelligence';
 import { snoozeUntilFrom } from '@/lib/commerce-ops';
 
+import { activeOrders } from '@/lib/order-archive';
 const statuses = ['new', 'acknowledged', 'assigned', 'in_progress', 'resolved', 'snoozed'] as const;
 
 function safeId(value: string) {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
         adminDb.collection('orders').orderBy('date', 'desc').limit(1500).get(),
         adminDb.collection('products').limit(1000).get(),
     ]);
-    const orders = orderSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(orderSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[]);
     const products = productSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
     const candidates: Array<Record<string, unknown> & { id: string }> = [];
 

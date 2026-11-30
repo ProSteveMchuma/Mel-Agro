@@ -10,6 +10,7 @@ import { SITE_URL } from '@/lib/site';
 import { nairobiPlacedLabel } from '@/lib/order-admin';
 import type { Order } from '@/types';
 
+import { activeOrders } from '@/lib/order-archive';
 function reminderId(userId: string, productId: string) {
     return createHash('sha256').update(`${userId}:${productId}`).digest('hex').slice(0, 40);
 }
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     const auth = await requirePermission(request, 'analytics.view');
     if (!auth.ok) return NextResponse.json({ success: false, message: auth.message }, { status: 403 });
     const snapshot = await loadPaidOrders();
-    const orders = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[]);
     const due = actionableReorders(buildReorderPredictions(orders)).filter((item) => item.confidence !== 'low').slice(0, 40);
     const phones = new Map<string, { name: string; phone: string }>();
     for (const order of orders) {
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: 'A customer and product are required.' }, { status: 400 });
     }
     const snapshot = await loadPaidOrders();
-    const orders = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[]);
     const match = actionableReorders(buildReorderPredictions(orders)).find((item) => item.userId === userId && item.productId === productId && item.confidence !== 'low');
     if (!match) return NextResponse.json({ success: false, message: 'That reorder is not due from paid history.' }, { status: 404 });
     const reminderRef = adminDb.collection('reorderReminders').doc(reminderId(userId, productId));

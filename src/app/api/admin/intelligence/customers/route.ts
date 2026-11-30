@@ -6,6 +6,7 @@ import { actionableReorders, buildReorderPredictions } from "@/lib/reorder-intel
 import { checkoutStepLabel, latestCheckoutStep, shopPathTrail } from "@/lib/shop-journey";
 import type { Order } from "@/types";
 
+import { activeOrders } from "@/lib/order-archive";
 async function customerVisits(userIds: string[]) {
     const ids = [...new Set(userIds.map((id) => id.trim()).filter((id) => id && id.length <= 128 && !id.includes("/") && !id.includes(":")))].slice(0, 200);
     if (!ids.length) return {};
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
     const auth = await requirePermission(request, "analytics.view");
     if (!auth.ok) return NextResponse.json({ success: false, message: auth.message }, { status: 403 });
     const snapshot = await adminDb.collection("orders").orderBy("date", "desc").limit(2000).get();
-    const orders = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[];
+    const orders = activeOrders(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as Order[]);
     const profiles = buildCustomerProfiles(orders);
     const reorderDueUserIds = [...new Set(actionableReorders(buildReorderPredictions(orders)).slice(0, 25).map((item) => item.userId))];
     const visits = await customerVisits(profiles.map((profile) => profile.userId)).catch(() => ({}));
