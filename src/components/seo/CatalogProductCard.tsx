@@ -24,7 +24,7 @@ export default function CatalogProductCard({ product }: { product: Product }) {
             <div className="relative aspect-square bg-[#f8fcf9]">
                 <Image
                     src={imageSrc}
-                    alt={`Buy ${product.name} online at Mel-Agri ${product.category}`}
+                    alt={product.name}
                     fill
                     sizes="(max-width: 768px) 50vw, 25vw"
                     unoptimized={skipImageOptimizer(imageSrc)}

@@ -91,55 +91,58 @@ export default function HelpCenterClient({ content }: { content: HelpPageContent
                         ))}
                     </div>
                 </div>
-            ) : (
-                <div className="bg-white rounded-2xl p-8 md:p-12 border border-gray-200 mb-16">
+            ) : null}
+
+            {/* Every category and answer is in the HTML so search engines can read them; only the selected one is shown. */}
+            {faqCategories.map((category) => (
+                <section
+                    key={category.id}
+                    hidden={Boolean(searchResults) || category.id !== currentCategory?.id}
+                    className="bg-white rounded-2xl p-8 md:p-12 border border-gray-200 mb-16"
+                >
                     <div className="mb-8">
-                        <h2 className="text-3xl font-bold text-gray-900">{currentCategory?.label}</h2>
+                        <h2 className="text-3xl font-bold text-gray-900">{category.label}</h2>
                         <p className="text-gray-600 mt-2">
-                            Frequently asked questions about {currentCategory?.label.toLowerCase()}
+                            Frequently asked questions about {category.label.toLowerCase()}
                         </p>
                     </div>
 
                     <div className="space-y-4">
-                        {currentCategory?.faqs.map((faq, idx) => (
-                            <div
-                                key={idx}
-                                className="border border-gray-200 rounded-xl overflow-hidden hover:shadow-md transition-shadow"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setExpandedFaq(
-                                            expandedFaq === `${selectedCategory}-${idx}`
-                                                ? null
-                                                : `${selectedCategory}-${idx}`,
-                                        )
-                                    }
-                                    className="w-full px-6 py-4 md:py-6 text-left bg-gray-50 hover:bg-gray-100 transition-colors flex items-center justify-between"
+                        {category.faqs.map((faq, idx) => {
+                            const key = `${category.id}-${idx}`;
+                            const open = expandedFaq === key;
+                            return (
+                                <div
+                                    key={idx}
+                                    className="border border-gray-200 rounded-xl overflow-hidden hover:shadow-md transition-shadow"
                                 >
-                                    <h3 className="font-bold text-gray-900 text-base md:text-lg">{faq.question}</h3>
-                                    <svg
-                                        className={`w-6 h-6 text-melagri-primary transition-transform flex-shrink-0 ml-4 ${
-                                            expandedFaq === `${selectedCategory}-${idx}` ? "rotate-180" : ""
-                                        }`}
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={`faq-${key}`}
+                                        onClick={() => setExpandedFaq(open ? null : key)}
+                                        className="w-full px-6 py-4 md:py-6 text-left bg-gray-50 hover:bg-gray-100 transition-colors flex items-center justify-between"
                                     >
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                                    </svg>
-                                </button>
+                                        <h3 className="font-bold text-gray-900 text-base md:text-lg">{faq.question}</h3>
+                                        <svg
+                                            className={`w-6 h-6 text-melagri-primary transition-transform flex-shrink-0 ml-4 ${open ? "rotate-180" : ""}`}
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                        </svg>
+                                    </button>
 
-                                {expandedFaq === `${selectedCategory}-${idx}` && (
-                                    <div className="px-6 py-4 md:py-6 bg-white border-t border-gray-200">
+                                    <div id={`faq-${key}`} hidden={!open} className="px-6 py-4 md:py-6 bg-white border-t border-gray-200">
                                         <p className="text-gray-600 leading-relaxed">{faq.answer}</p>
                                     </div>
-                                )}
-                            </div>
-                        ))}
+                                </div>
+                            );
+                        })}
                     </div>
-                </div>
-            )}
+                </section>
+            ))}
 
             <div className="bg-white rounded-2xl p-8 md:p-12 border border-gray-200">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
