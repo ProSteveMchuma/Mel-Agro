@@ -76,7 +76,7 @@ export default function AdminDashboard() {
     const [topViewed, setTopViewed] = useState<ViewedProduct[]>([]);
     const [traffic, setTraffic] = useState({ totalVisits: 0, uniqueVisitors: 0 });
     const [, setLoadingAnalytics] = useState(true);
-    const [authoritativeSummary, setAuthoritativeSummary] = useState<{ orders: number; products: number; users: number; revenue: number } | null>(null);
+    const [authoritativeSummary, setAuthoritativeSummary] = useState<{ orders: number; products: number; users: number; revenue: number; archivedOrders?: number; archivedRevenue?: number } | null>(null);
     const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
 
     // Calculate Stats
@@ -382,7 +382,8 @@ export default function AdminDashboard() {
                         </div>
                         <div className="mt-auto">
                             <div className="text-2xl font-black text-gray-900 mb-1 tracking-tighter">KES {totalSales.toLocaleString()}</div>
-                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Sales Volume</div>
+                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Sales Volume · paid orders</div>
+                            {authoritativeSummary?.archivedOrders ? <div className="mt-1 text-[10px] font-semibold text-gray-400">Excludes {authoritativeSummary.archivedOrders.toLocaleString()} archived order{authoritativeSummary.archivedOrders === 1 ? "" : "s"}{authoritativeSummary.archivedRevenue ? ` (KES ${authoritativeSummary.archivedRevenue.toLocaleString()} paid)` : ""}</div> : null}
                         </div>
                     </div>
                 </Link>
@@ -402,7 +403,8 @@ export default function AdminDashboard() {
                         </div>
                         <div className="mt-auto">
                             <div className="text-2xl font-black text-gray-900 mb-1 tracking-tighter">{(authoritativeSummary?.orders ?? orders.length).toLocaleString()}</div>
-                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Successful Shipments</div>
+                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total orders</div>
+                            {authoritativeSummary?.archivedOrders ? <div className="mt-1 text-[10px] font-semibold text-gray-400">Excludes {authoritativeSummary.archivedOrders.toLocaleString()} archived</div> : null}
                         </div>
                     </div>
                 </Link>

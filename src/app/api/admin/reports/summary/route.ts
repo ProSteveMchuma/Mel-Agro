@@ -19,9 +19,10 @@ export async function GET(request: Request) {
   ]);
   let paidOrders = 0;
   let revenue = 0;
+  let archivedRevenue = 0;
   for (const document of paidSnapshot.docs) {
     const data = document.data();
-    if (data.archived === true) continue;
+    if (data.archived === true) { archivedRevenue += Number(data.total) || 0; continue; }
     paidOrders += 1;
     revenue += Number(data.total) || 0;
   }
@@ -32,6 +33,9 @@ export async function GET(request: Request) {
     users: users.data().count,
     paidOrders,
     revenue,
+    // Shown under the dashboard cards so admins can see what archiving took out.
+    archivedOrders: archivedOrders.data().count,
+    archivedRevenue,
     generatedAt: new Date().toISOString(),
   } });
 }
