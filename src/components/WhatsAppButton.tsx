@@ -15,6 +15,11 @@ export default function WhatsAppButton() {
         || (pathname.startsWith("/products/") && pathname !== "/products");
     const navHidden = hidesMobileNav(pathname);
 
+    // Admins don't need customer support chat, and the FAB covers admin table pagination.
+    if (pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/")) {
+        return null;
+    }
+
     // Sit above sticky ATC / cart checkout, or above MobileNav, or near the corner when neither applies.
     const bottomClass = hasStickyCta
         ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-8"
