@@ -173,7 +173,7 @@ export default function ProductCard(props: ProductCardProps) {
                 <div className="relative aspect-square overflow-hidden bg-[#f8fcf9] flex items-center justify-center p-3 md:p-6 text-center">
                     <Image
                         src={imageSrc}
-                        alt={`Buy ${name} online at Mel-Agri ${category}`}
+                        alt={name}
                         fill
                         sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                         unoptimized={skipImageOptimizer(imageSrc)}
