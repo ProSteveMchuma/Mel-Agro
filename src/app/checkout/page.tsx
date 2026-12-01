@@ -19,7 +19,7 @@ import { getMpesaErrorMessage } from '@/lib/mpesa';
 import { authenticatedJsonHeaders } from '@/lib/auth-headers';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { getDeliveryCost, KENYAN_COUNTIES, KENYAN_TOWNS, OTHER_TOWN, findKenyanTown, composeShippingTown, splitShippingTown } from '@/lib/delivery';
+import { getDeliveryCost, KENYAN_COUNTIES, OTHER_TOWN, findKenyanTown, composeShippingTown, splitShippingTown } from '@/lib/delivery';
 import { useShippingZones } from '@/hooks/useShippingZones';
 import { get, useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,6 +32,7 @@ import MpesaReceiptClaim from '@/components/MpesaReceiptClaim';
 import { Select } from '@/components/ui/form/Select';
 import { Textarea } from '@/components/ui/form/Textarea';
 import AddressSearchField from '@/components/checkout/AddressSearchField';
+import TownPicker from '@/components/checkout/TownPicker';
 import { matchKenyanCounty, type GeocodeSuggestion } from '@/lib/geocode';
 import type { Order } from '@/types';
 import { readStoredEntryPath, readStoredSalePath } from '@/lib/shop-journey';
@@ -43,11 +44,6 @@ const LocationPicker = dynamic(() => import('../../components/checkout/LocationP
 });
 
 const KENYA_COUNTIES = KENYAN_COUNTIES.map(c => ({ value: c, label: c }));
-const DELIVERY_TOWN_OPTIONS = [
-    { value: '', label: 'Select your town' },
-    ...KENYAN_TOWNS.map(t => ({ value: t.town, label: `${t.town} (${t.county})` })),
-    { value: OTHER_TOWN, label: "My town isn't listed" },
-];
 
 const CONTACT_FIELDS = [
     { name: 'shipping.phone', label: 'Phone number' },
@@ -1039,17 +1035,14 @@ export default function CheckoutPage() {
                                                         </div>
                                                     )}
 
-                                                    <div>
-                                                        <Select
-                                                            name="shipping.deliveryTown"
-                                                            label="Delivery town"
-                                                            options={DELIVERY_TOWN_OPTIONS}
-                                                            required
-                                                        />
-                                                        {pickedTown && (
-                                                            <p className="mt-1 text-xs text-gray-500">{pickedTown.county} County · {deliveryInfo.etaText}</p>
-                                                        )}
-                                                    </div>
+                                                    <TownPicker
+                                                        name="shipping.deliveryTown"
+                                                        zones={liveZones}
+                                                        orderTotal={cartTotal}
+                                                        onLocate={(place) => applyMapPlace(place, {
+                                                            toastMessage: findKenyanTown(place.town) ? `Delivering to ${findKenyanTown(place.town)!.town}` : undefined,
+                                                        })}
+                                                    />
 
                                                     {deliveryTown === OTHER_TOWN && (
                                                         <Select
