@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
 
 interface LocationPickerProps {
-    onLocationSelect: (lat: number, lng: number, address?: { county?: string; town?: string }) => void;
+    onLocationSelect: (lat: number, lng: number, address?: { county?: string; town?: string; locality?: string }) => void;
     lat?: number;
     lng?: number;
     initialLat?: number;
@@ -53,6 +53,7 @@ export default function LocationPicker({
                 return {
                     county: county.replace(/ County$/i, ''),
                     town,
+                    locality: data.address.town || data.address.city || data.address.municipality || data.address.village || '',
                 };
             }
         } catch (error) {

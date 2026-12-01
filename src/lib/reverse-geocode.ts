@@ -12,9 +12,10 @@ export async function reverseGeocode(lat: number, lng: number): Promise<GeocodeS
         const a = data?.address;
         if (!a) return base;
         const county = (a.county || a.state_district || a.region || a.state || '').replace(/ County$/i, '');
-        // Prefer the town name first so it can match the checkout town list.
-        const town = a.town || a.city || a.municipality || a.village || a.suburb || a.city_district || a.neighbourhood || '';
-        return { ...base, label: data.display_name || base.label, county, town };
+        // `town` is the estate/suburb when there is one; `locality` is the town it belongs to.
+        const town = a.suburb || a.neighbourhood || a.city_district || a.town || a.city || a.municipality || a.village || '';
+        const locality = a.town || a.city || a.municipality || a.village || '';
+        return { ...base, label: data.display_name || base.label, county, town, locality };
     } catch (error) {
         console.error('Reverse geocoding failed', error);
         return base;

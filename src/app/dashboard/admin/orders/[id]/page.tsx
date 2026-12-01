@@ -21,6 +21,7 @@ import {
 import { hasAdminPermission } from "@/lib/admin-permissions";
 import { mpesaControlVisibility, paymentPromptAccess, stkRetryBody } from "@/lib/whatsapp-order";
 import { canRecordWhatWentOut, dispatchLineLabel, lineBalances, nairobiPlacedLabel, orderTimeline, outstandingQuantity, partialBlocksCompletion, partSent } from "@/lib/order-admin";
+import { googleMapsLink } from '@/lib/maps-link';
 
 async function authedFetch(url: string, body: any) {
     const token = await getAuth().currentUser?.getIdToken();
@@ -1061,6 +1062,19 @@ export default function AdminOrderDetailsPage() {
                                     <>
                                         <p className="text-gray-900 font-bold leading-snug">{order.shippingAddress?.details || 'N/A'}</p>
                                         <p className="text-gray-400 text-[10px] font-black uppercase mt-1">{order.shippingAddress?.county || 'N/A'}</p>
+                                        {order.shippingAddress?.recipientPhone ? (
+                                            <p className="text-gray-700 text-xs font-bold mt-2">Receiver: {order.shippingAddress.recipientPhone}</p>
+                                        ) : null}
+                                        {order.shippingAddress?.details ? (
+                                            <a
+                                                href={googleMapsLink(order.shippingAddress)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="mt-2 inline-block text-[10px] font-black uppercase text-melagri-primary hover:underline"
+                                            >
+                                                {order.shippingAddress.locationConfirmed ? 'Open pin in Google Maps' : 'Search address in Google Maps'}
+                                            </a>
+                                        ) : null}
                                     </>
                                 )}
                             </div>

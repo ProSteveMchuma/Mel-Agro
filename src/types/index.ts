@@ -95,6 +95,12 @@ export interface Order {
         county: string;
         details: string;
         method?: string;
+        lat?: number;
+        lng?: number;
+        /** Phone of whoever receives the delivery, when different from the buyer. */
+        recipientPhone?: string;
+        /** True when the customer pinned the spot themselves (search, GPS or map). */
+        locationConfirmed?: boolean;
     };
     paymentStatus?: 'Paid' | 'Unpaid' | 'Pending Verification' | 'Pending WhatsApp' | 'Failed';
     status: 'Pending Payment' | 'Processing' | 'Shipped' | 'Delivered' | 'Ready for Collection' | 'Collected' | 'Cancelled';

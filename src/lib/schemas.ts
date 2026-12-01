@@ -50,6 +50,13 @@ const checkoutShippingSchema = z.object({
     county: z.string().optional(),
     town: z.string().optional(),
     address: z.string().optional(),
+    /** Someone else receiving the delivery. Optional; validated only when filled in. */
+    recipientPhone: z.string().optional().refine(
+        (val) => !val || !val.trim() || phoneSchema.safeParse(val).success,
+        { message: "Invalid phone number try format: 07XX XXX XXX" },
+    ),
+    /** True once the customer pinned a real spot (map search, GPS or dragging the pin). */
+    locationConfirmed: z.boolean().optional(),
     lat: z.number().min(-5).max(6).optional(),
     lng: z.number().min(33).max(43).optional(),
 });
@@ -87,11 +94,11 @@ export const checkoutSchema = z.object({
             message: 'Town is required',
         });
     }
-    if (!data.shipping.address || data.shipping.address.trim().length < 5) {
+    if (!data.shipping.address || data.shipping.address.trim().length < 10) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['shipping', 'address'],
-            message: 'Please provide a valid address/landmark',
+            message: 'Tell the rider exactly where to deliver (house, building, gate or landmark)',
         });
     }
 });
