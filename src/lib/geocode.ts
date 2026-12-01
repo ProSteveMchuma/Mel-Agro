@@ -7,6 +7,8 @@ export type GeocodeSuggestion = {
     lng: number;
     county?: string;
     town?: string;
+    /** The town/city the place belongs to (town is often the estate or suburb). */
+    locality?: string;
     street?: string;
 };
 
@@ -74,6 +76,7 @@ export function mapNominatimResult(item: NominatimResult, index: number): Geocod
         address.hamlet ||
         address.city ||
         undefined;
+    const locality = address.town || address.city || address.municipality || address.village || undefined;
     const road = address.road || address.pedestrian || address.residential || '';
     const street = [address.house_number, road].filter(Boolean).join(' ').trim() || undefined;
 
@@ -84,6 +87,7 @@ export function mapNominatimResult(item: NominatimResult, index: number): Geocod
         lng,
         county,
         town,
+        locality,
         street,
     };
 }

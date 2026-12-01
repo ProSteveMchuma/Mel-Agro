@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DELIVERY_ZONES, KENYAN_COUNTIES, KENYAN_TOWNS, OTHER_TOWN, composeShippingTown, findKenyanTown, getDeliveryCost, splitShippingTown } from '../src/lib/delivery.ts';
+import { DELIVERY_ZONES, KENYAN_COUNTIES, KENYAN_TOWNS, OTHER_TOWN, composeShippingTown, findKenyanTown, getDeliveryCost, splitShippingTown, resolvePlaceTown } from '../src/lib/delivery.ts';
 
 test('contains every Kenyan county exactly once across configured regions', () => {
     assert.equal(KENYAN_COUNTIES.length, 47);
@@ -60,4 +60,24 @@ test('composes and splits the stored town string', () => {
     assert.deepEqual(splitShippingTown('Westlands', 'Nairobi'), { deliveryTown: 'Westlands', area: '' });
     assert.deepEqual(splitShippingTown('Kinangop', 'Nyandarua'), { deliveryTown: OTHER_TOWN, area: 'Kinangop' });
     assert.deepEqual(splitShippingTown('', undefined), { deliveryTown: '', area: '' });
+});
+
+test('resolves map places to a listed town, estate and county', () => {
+    assert.deepEqual(
+        resolvePlaceTown({ town: 'Kabati', locality: 'Naivasha', label: 'Kabati, Naivasha, Nakuru County, Kenya', county: 'Nakuru' }),
+        { deliveryTown: 'Naivasha', area: 'Kabati', county: 'Nakuru' },
+    );
+    assert.deepEqual(
+        resolvePlaceTown({ town: 'Naivasha', county: 'Nakuru' }),
+        { deliveryTown: 'Naivasha', area: '', county: 'Nakuru' },
+    );
+    // Town found only in the label.
+    assert.equal(resolvePlaceTown({ town: 'Lakeview', label: 'Lakeview, Naivasha, Nakuru' }).deliveryTown, 'Naivasha');
+    // Not on our list: keep the place name and the county the map reported.
+    assert.deepEqual(
+        resolvePlaceTown({ town: 'Kinangop', county: 'Nyandarua' }),
+        { deliveryTown: OTHER_TOWN, area: 'Kinangop', county: 'Nyandarua' },
+    );
+    // A same-named town in another county is not picked.
+    assert.equal(resolvePlaceTown({ town: 'Kisii', county: 'Nakuru' }).deliveryTown, OTHER_TOWN);
 });

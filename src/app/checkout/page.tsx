@@ -19,7 +19,7 @@ import { getMpesaErrorMessage } from '@/lib/mpesa';
 import { authenticatedJsonHeaders } from '@/lib/auth-headers';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { getDeliveryCost, KENYAN_COUNTIES, OTHER_TOWN, findKenyanTown, composeShippingTown, splitShippingTown } from '@/lib/delivery';
+import { getDeliveryCost, KENYAN_COUNTIES, OTHER_TOWN, findKenyanTown, composeShippingTown, splitShippingTown, resolvePlaceTown } from '@/lib/delivery';
 import { useShippingZones } from '@/hooks/useShippingZones';
 import { get, useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,8 +31,7 @@ import { Input } from '@/components/ui/form/Input';
 import MpesaReceiptClaim from '@/components/MpesaReceiptClaim';
 import { Select } from '@/components/ui/form/Select';
 import { Textarea } from '@/components/ui/form/Textarea';
-import AddressSearchField from '@/components/checkout/AddressSearchField';
-import TownPicker from '@/components/checkout/TownPicker';
+import DeliveryLocationField from '@/components/checkout/DeliveryLocationField';
 import { matchKenyanCounty, type GeocodeSuggestion } from '@/lib/geocode';
 import type { Order } from '@/types';
 import { readStoredEntryPath, readStoredSalePath } from '@/lib/shop-journey';
@@ -52,7 +51,7 @@ const CONTACT_FIELDS = [
 ] as const;
 
 const DELIVERY_FIELDS = [
-    { name: 'shipping.deliveryTown', label: 'Delivery town' },
+    { name: 'shipping.deliveryTown', label: 'Delivery location' },
     { name: 'shipping.county', label: 'County' },
     { name: 'shipping.town', label: 'Town, estate, or area' },
     { name: 'shipping.address', label: 'Exact location and directions' },
@@ -172,30 +171,48 @@ export default function CheckoutPage() {
         }
     }, [pickedTown, shippingData.county, setValue]);
 
-    /** Keep the town dropdown in step with a location found on the map. */
-    const syncDeliveryTown = (county?: string, town?: string) => {
+    const locationConfirmed = Boolean(shippingData.locationConfirmed);
+    const countyKnown = Boolean(shippingData.county && KENYAN_COUNTIES.includes(shippingData.county));
+    // Only ask for county / town by hand when we couldn't work them out.
+    const showCountyField = deliveryTown === OTHER_TOWN && (!locationConfirmed || !countyKnown);
+    const showTownNameField = deliveryTown === OTHER_TOWN && !locationConfirmed;
+
+    const chooseListedTown = (town: string) => {
         const match = findKenyanTown(town);
-        if (match && (!county || match.county === county)) {
-            setValue('shipping.deliveryTown', match.town, { shouldValidate: true });
-            return;
-        }
-        if (county && pickedTown?.county !== county) {
-            setValue('shipping.deliveryTown', OTHER_TOWN, { shouldValidate: true });
-        }
+        if (!match) return;
+        setValue('shipping.deliveryTown', match.town, { shouldValidate: true });
+        setValue('shipping.county', match.county, { shouldValidate: true });
+        setValue('shipping.town', '', { shouldValidate: true });
+        setValue('shipping.locationConfirmed', false);
     };
 
-    const applyMapPlace = (place: GeocodeSuggestion, opts?: { toastMessage?: string }) => {
-        setShowMap(true);
+    const chooseNotListed = () => {
+        setValue('shipping.deliveryTown', OTHER_TOWN, { shouldValidate: true });
+        setValue('shipping.county', '', { shouldValidate: false });
+        setValue('shipping.town', '', { shouldValidate: false });
+        setValue('shipping.locationConfirmed', false);
+        window.setTimeout(() => document.getElementById('shipping.county')?.focus(), 50);
+    };
+
+    /** A map search result, GPS fix or dragged pin: work out town, county and fee from it. */
+    const applyMapPlace = (place: GeocodeSuggestion, opts?: { toastMessage?: string; showMap?: boolean }) => {
+        if (opts?.showMap) setShowMap(true);
         setValue('shipping.lat', place.lat);
         setValue('shipping.lng', place.lng);
-
-        const county = matchKenyanCounty(place.county) || place.county;
-        syncDeliveryTown(county, place.town);
-        if (county) setValue('shipping.county', county, { shouldValidate: true });
-        if (place.town) setValue('shipping.town', place.town, { shouldValidate: true });
         setValue('shipping.locationConfirmed', true);
 
-        toast.success(opts?.toastMessage || (county ? `Location found: ${county}` : 'Delivery location pinned on map'), {
+        const resolved = resolvePlaceTown({
+            town: place.town,
+            locality: place.locality,
+            label: place.label,
+            county: matchKenyanCounty(place.county),
+        });
+        setValue('shipping.deliveryTown', resolved.deliveryTown, { shouldValidate: true });
+        setValue('shipping.county', resolved.county || '', { shouldValidate: Boolean(resolved.county) });
+        setValue('shipping.town', resolved.area, { shouldValidate: true });
+
+        const where = composeShippingTown(resolved.deliveryTown, resolved.area) || resolved.county;
+        toast.success(opts?.toastMessage || (where ? `Delivering to ${where}` : 'Location pinned. Please choose your county.'), {
             id: 'map-toast',
         });
     };
@@ -395,7 +412,9 @@ export default function CheckoutPage() {
         const initialPaymentMethod = (preferred && validPaymentMethods.includes(preferred) && (preferred !== 'cod' || CASH_ON_DELIVERY_ENABLED)) ? preferred : 'mpesa';
 
         const prefillCounty = primary?.county || user.county || 'Nairobi';
-        const prefillTown = splitShippingTown(primary?.city || user.city || '', primary?.county || user.county);
+        const splitTown = splitShippingTown(primary?.city || user.city || '', primary?.county || user.county);
+        // A saved town we can't match is left blank for the customer to pick, rather than "not listed" + a guessed county.
+        const prefillTown = splitTown.deliveryTown === OTHER_TOWN ? { deliveryTown: '', area: '' } : splitTown;
 
         reset({
             shipping: {
@@ -407,7 +426,7 @@ export default function CheckoutPage() {
                 town: prefillTown.area,
                 address: primary?.details || user.address || '',
                 recipientPhone: '',
-                locationConfirmed: primary?.lat != null && primary?.lng != null,
+                locationConfirmed: Boolean(prefillTown.deliveryTown) && primary?.lat != null && primary?.lng != null,
                 lat: primary?.lat ?? -1.2921,
                 lng: primary?.lng ?? 36.8219,
             },
@@ -1027,6 +1046,7 @@ export default function CheckoutPage() {
                                                                             setValue('shipping.deliveryTown', savedTown.deliveryTown, { shouldValidate: true });
                                                                             setValue('shipping.county', addr.county, { shouldValidate: true });
                                                                             setValue('shipping.town', savedTown.area, { shouldValidate: true });
+                                                                            setValue('shipping.locationConfirmed', false);
                                                                             setValue('shipping.address', addr.details, { shouldValidate: true });
                                                                             toast.success(`Loaded "${addr.label}"`);
                                                                         }}
@@ -1040,29 +1060,28 @@ export default function CheckoutPage() {
                                                         </div>
                                                     )}
 
-                                                    <AddressSearchField
-                                                        name="shipping.town"
-                                                        label="Delivery address"
-                                                        placeholder="Type your estate, street or place, e.g. Kabati Naivasha"
-                                                        required={deliveryTown === OTHER_TOWN}
-                                                        helperText="Pick a suggestion to fill in your town and pin the map, or just choose your town below."
-                                                        onPlaceSelect={(place) => applyMapPlace(place)}
-                                                    />
-
-                                                    <TownPicker
-                                                        name="shipping.deliveryTown"
+                                                    <DeliveryLocationField
                                                         zones={liveZones}
                                                         orderTotal={cartTotal}
-                                                        onLocate={(place) => applyMapPlace(place, {
-                                                            toastMessage: findKenyanTown(place.town) ? `Delivering to ${findKenyanTown(place.town)!.town}` : undefined,
-                                                        })}
+                                                        onTown={chooseListedTown}
+                                                        onPlace={(place, source) => applyMapPlace(place, { showMap: source === 'gps' })}
+                                                        onNotListed={chooseNotListed}
                                                     />
 
-                                                    {deliveryTown === OTHER_TOWN && (
+                                                    {showCountyField && (
                                                         <Select
                                                             name="shipping.county"
                                                             label="County"
-                                                            options={KENYA_COUNTIES}
+                                                            options={[{ value: '', label: 'Select your county' }, ...KENYA_COUNTIES]}
+                                                            required
+                                                        />
+                                                    )}
+
+                                                    {showTownNameField && (
+                                                        <Input
+                                                            name="shipping.town"
+                                                            label="Town or village"
+                                                            placeholder="e.g. Kinangop"
                                                             required
                                                         />
                                                     )}
@@ -1091,7 +1110,7 @@ export default function CheckoutPage() {
                                                                 className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-gray-200 hover:border-melagri-primary hover:bg-green-50/50 rounded-2xl text-sm font-bold text-gray-500 hover:text-melagri-primary transition-all"
                                                             >
                                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                                                <span>Show delivery map</span>
+                                                                <span>Show on map</span>
                                                             </button>
                                                         ) : (
                                                             <>
@@ -1109,24 +1128,20 @@ export default function CheckoutPage() {
                                                                     lat={shippingData.lat}
                                                                     lng={shippingData.lng}
                                                                     onLocationSelect={(lat, lng, address) => {
-                                                                        setValue('shipping.lat', lat);
-                                                                        setValue('shipping.lng', lng);
-                                                                        setValue('shipping.locationConfirmed', true);
-                                                                        const county = matchKenyanCounty(address?.county) || address?.county;
-                                                                        syncDeliveryTown(county, address?.town);
-                                                                        if (county) setValue('shipping.county', county, { shouldValidate: true });
-                                                                        if (address?.town) setValue('shipping.town', address.town, { shouldValidate: true });
-
-                                                                        if (county) {
-                                                                            toast.success(`Location detected: ${county}`, { id: 'map-toast' });
-                                                                        } else {
-                                                                            toast.success('Location pinned!', { id: 'map-toast' });
-                                                                        }
+                                                                        applyMapPlace({
+                                                                            id: `pin-${lat},${lng}`,
+                                                                            label: [address?.town, address?.county].filter(Boolean).join(', '),
+                                                                            lat,
+                                                                            lng,
+                                                                            county: address?.county,
+                                                                            town: address?.town,
+                                                                            locality: address?.locality,
+                                                                        });
                                                                     }}
                                                                     initialLat={shippingData.lat}
                                                                     initialLng={shippingData.lng}
                                                                 />
-                                                                <p className="text-[10px] text-gray-400 mt-2 italic">Search above to move the pin, or drag the marker to your exact delivery point.</p>
+                                                                <p className="text-[10px] text-gray-400 mt-2 italic">Drag the pin to your gate. The town and fee update automatically.</p>
                                                             </>
                                                         )}
                                                     </div>

@@ -473,3 +473,32 @@ export function splitShippingTown(town: string | undefined, county: string | und
     if (county && KENYAN_COUNTIES.includes(county)) return { deliveryTown: OTHER_TOWN, area: raw };
     return { deliveryTown: '', area: raw };
 }
+
+/**
+ * Work out the delivery town, estate/area and county from a map place
+ * (search result, GPS or map pin). Prefers a town from our list so the fee
+ * and county are right; otherwise falls back to "not listed" with the
+ * county the map reported.
+ */
+export function resolvePlaceTown(place: {
+    town?: string;
+    locality?: string;
+    label?: string;
+    county?: string;
+}): { deliveryTown: string; area: string; county?: string } {
+    const county = place.county && KENYAN_COUNTIES.includes(place.county) ? place.county : undefined;
+    const sameCounty = (t?: KenyanTown) => t && (!county || t.county === county) ? t : undefined;
+    const labelParts = (place.label || '').split(',').map(p => p.trim()).filter(Boolean);
+    const listed = sameCounty(findKenyanTown(place.locality))
+        || sameCounty(findKenyanTown(place.town))
+        || labelParts.map(p => sameCounty(findKenyanTown(p))).find(Boolean);
+    const area = (place.town || labelParts[0] || '').trim();
+    if (listed) {
+        return {
+            deliveryTown: listed.town,
+            area: normalizeCounty(area) === normalizeCounty(listed.town) ? '' : area,
+            county: listed.county,
+        };
+    }
+    return { deliveryTown: OTHER_TOWN, area: area || (place.locality || ''), county };
+}
