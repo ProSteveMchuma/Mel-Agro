@@ -55,7 +55,8 @@ const DELIVERY_FIELDS = [
     { name: 'shipping.deliveryTown', label: 'Delivery town' },
     { name: 'shipping.county', label: 'County' },
     { name: 'shipping.town', label: 'Town, estate, or area' },
-    { name: 'shipping.address', label: 'Street address or landmark' },
+    { name: 'shipping.address', label: 'Exact location and directions' },
+    { name: 'shipping.recipientPhone', label: 'Delivery phone' },
 ] as const;
 
 export default function CheckoutPage() {
@@ -144,6 +145,8 @@ export default function CheckoutPage() {
                 county: 'Nairobi',
                 town: '',
                 address: '',
+                recipientPhone: '',
+                locationConfirmed: false,
                 lat: -1.2921,
                 lng: 36.8219
             },
@@ -190,7 +193,7 @@ export default function CheckoutPage() {
         syncDeliveryTown(county, place.town);
         if (county) setValue('shipping.county', county, { shouldValidate: true });
         if (place.town) setValue('shipping.town', place.town, { shouldValidate: true });
-        if (place.street) setValue('shipping.address', place.street, { shouldValidate: true, shouldDirty: true });
+        setValue('shipping.locationConfirmed', true);
 
         toast.success(opts?.toastMessage || (county ? `Location found: ${county}` : 'Delivery location pinned on map'), {
             id: 'map-toast',
@@ -403,6 +406,8 @@ export default function CheckoutPage() {
                 county: prefillCounty,
                 town: prefillTown.area,
                 address: primary?.details || user.address || '',
+                recipientPhone: '',
+                locationConfirmed: primary?.lat != null && primary?.lng != null,
                 lat: primary?.lat ?? -1.2921,
                 lng: primary?.lng ?? 36.8219,
             },
@@ -1035,6 +1040,15 @@ export default function CheckoutPage() {
                                                         </div>
                                                     )}
 
+                                                    <AddressSearchField
+                                                        name="shipping.town"
+                                                        label="Delivery address"
+                                                        placeholder="Type your estate, street or place, e.g. Kabati Naivasha"
+                                                        required={deliveryTown === OTHER_TOWN}
+                                                        helperText="Pick a suggestion to fill in your town and pin the map, or just choose your town below."
+                                                        onPlaceSelect={(place) => applyMapPlace(place)}
+                                                    />
+
                                                     <TownPicker
                                                         name="shipping.deliveryTown"
                                                         zones={liveZones}
@@ -1053,21 +1067,20 @@ export default function CheckoutPage() {
                                                         />
                                                     )}
 
-                                                    <AddressSearchField
-                                                        name="shipping.town"
-                                                        label={deliveryTown === OTHER_TOWN ? 'Town / Estate / Area' : 'Estate / Area / Village'}
-                                                        placeholder={deliveryTown === OTHER_TOWN ? 'Type your town, e.g. Kinangop' : 'e.g. Kabati, Lakeview, Section 58'}
-                                                        required={deliveryTown === OTHER_TOWN}
-                                                        helperText="Suggestions search the online map. Pick one to pin your delivery location."
-                                                        onPlaceSelect={(place) => applyMapPlace(place)}
-                                                    />
-
                                                     <Textarea
                                                         name="shipping.address"
-                                                        label="Street Address / Nearest Landmark"
-                                                        placeholder="e.g. Apartment, Building, Floor"
+                                                        label="Exact location and directions for the rider"
+                                                        placeholder="e.g. Green gate opposite Kabati Primary, 2nd house on the left. Call when you reach the stage."
                                                         rows={3}
                                                         required
+                                                    />
+
+                                                    <Input
+                                                        name="shipping.recipientPhone"
+                                                        type="tel"
+                                                        label="Phone for delivery (optional)"
+                                                        placeholder="If someone else will receive the order"
+                                                        format="phone"
                                                     />
 
                                                     <div className="mt-2">
@@ -1098,6 +1111,7 @@ export default function CheckoutPage() {
                                                                     onLocationSelect={(lat, lng, address) => {
                                                                         setValue('shipping.lat', lat);
                                                                         setValue('shipping.lng', lng);
+                                                                        setValue('shipping.locationConfirmed', true);
                                                                         const county = matchKenyanCounty(address?.county) || address?.county;
                                                                         syncDeliveryTown(county, address?.town);
                                                                         if (county) setValue('shipping.county', county, { shouldValidate: true });

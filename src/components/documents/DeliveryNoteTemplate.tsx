@@ -4,6 +4,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { BRAND_GREEN, DocumentBrandMark } from './DocumentBrandMark';
 import { PICKUP_STORE, isPickupOrder } from '@/lib/pickup';
 import { resolveDocumentBranding } from '@/lib/document-branding';
+import { googleMapsLink } from '@/lib/maps-link';
 
 interface DeliveryNoteTemplateProps {
     order: Order;
@@ -70,6 +71,14 @@ export const DeliveryNoteTemplate: React.FC<DeliveryNoteTemplateProps> = ({ orde
                         <>
                             <div className="text-gray-600 mt-1">{order.shippingAddress?.details || 'Address not provided'}</div>
                             <div className="text-gray-600 font-bold">{order.shippingAddress?.county || ''}</div>
+                            {order.shippingAddress?.recipientPhone ? (
+                                <div className="text-gray-600 mt-1">Receiver: {order.shippingAddress.recipientPhone}</div>
+                            ) : null}
+                            {order.shippingAddress?.locationConfirmed && order.shippingAddress.lat != null && order.shippingAddress.lng != null ? (
+                                <div className="text-gray-500 text-xs mt-1">
+                                    Pin: <a href={googleMapsLink(order.shippingAddress)} className="underline">{order.shippingAddress.lat.toFixed(5)}, {order.shippingAddress.lng.toFixed(5)}</a>
+                                </div>
+                            ) : null}
                         </>
                     ) : (
                         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">

@@ -35,7 +35,14 @@ const createOrderSchema = z.object({
             .pipe(z.string().regex(/^(?:\+254|0)[17]\d{8}$/, 'Use a valid Kenyan phone number')),
         county: z.string().trim().optional(),
         town: z.string().trim().optional(),
-        address: z.string().trim().optional(),
+        address: z.string().trim().max(500).optional(),
+        recipientPhone: z.union([
+            z.literal(''),
+            z.string().trim()
+                .transform(value => value.replace(/[\s()-]/g, ''))
+                .pipe(z.string().regex(/^(?:\+254|0)[17]\d{8}$/, 'Use a valid Kenyan phone number for delivery')),
+        ]).optional(),
+        locationConfirmed: z.boolean().optional(),
         lat: z.number().min(-5).max(6).optional(),
         lng: z.number().min(33).max(43).optional(),
     }),
@@ -383,6 +390,8 @@ export async function POST(request: Request) {
                 method: input.shippingMethod,
                 ...(shipping.lat != null ? { lat: shipping.lat } : {}),
                 ...(shipping.lng != null ? { lng: shipping.lng } : {}),
+                ...(input.shippingMethod === 'standard' && shipping.recipientPhone ? { recipientPhone: shipping.recipientPhone } : {}),
+                ...(input.shippingMethod === 'standard' && shipping.locationConfirmed ? { locationConfirmed: true } : {}),
             };
             const entryPath = normalizeAnalyticsPath(input.entryPath);
             const saleCandidate = normalizeAnalyticsPath(input.salePath);

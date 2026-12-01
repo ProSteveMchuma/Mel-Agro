@@ -1,4 +1,4 @@
-import { KENYAN_COUNTIES } from '@/lib/delivery';
+import { KENYAN_COUNTIES } from './delivery.ts';
 
 export type GeocodeSuggestion = {
     id: string;
