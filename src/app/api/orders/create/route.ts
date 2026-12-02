@@ -18,6 +18,7 @@ import { revalidateStorefrontCatalogue } from '@/lib/revalidate-catalogue';
 import { normalizeAnalyticsPath } from '@/lib/commerce-ops';
 import { isListingPath } from '@/lib/shop-journey';
 import { cashOnDeliveryAllowed } from '@/lib/payment-options';
+import { findStockShortage, stockAfterOrder } from '@/lib/checkout-stock';
 
 const lineItemSchema = z.object({
     id: z.union([z.string(), z.number()]).transform(String),
@@ -253,7 +254,6 @@ export async function POST(request: Request) {
             const usageSnap = usageRef ? await transaction.get(usageRef) : null;
 
             const products = new Map(productSnaps.map(snapshot => [snapshot.id, snapshot]));
-            const quantityByProduct = new Map<string, number>();
             const orderItems = input.items.map(item => {
                 const snapshot = products.get(item.id);
                 if (!snapshot?.exists) {
@@ -265,12 +265,15 @@ export async function POST(request: Request) {
                     throw new OrderCreationError(`${product.name || 'This product'} is out of stock`, 409, 'OUT_OF_STOCK');
                 }
 
-                const totalForProduct = (quantityByProduct.get(item.id) || 0) + item.quantity;
-                quantityByProduct.set(item.id, totalForProduct);
-
-                const productStock = numberOrZero(product.stockQuantity);
-                if (productStock < totalForProduct) {
-                    throw new OrderCreationError(`Only ${productStock} unit(s) of ${product.name || 'this product'} are available`, 409, 'INSUFFICIENT_STOCK');
+                const shortage = findStockShortage(product, input.items.filter(line => line.id === item.id));
+                if (shortage?.kind === 'variant_missing') {
+                    throw new OrderCreationError(`The selected option for ${product.name || 'this product'} is no longer available`, 409, 'VARIANT_UNAVAILABLE');
+                }
+                if (shortage?.kind === 'variant') {
+                    throw new OrderCreationError(`Only ${shortage.available} unit(s) of ${product.name || 'this product'} (${shortage.variantName}) are available`, 409, 'INSUFFICIENT_STOCK');
+                }
+                if (shortage?.kind === 'product') {
+                    throw new OrderCreationError(`Only ${shortage.available} unit(s) of ${product.name || 'this product'} are available`, 409, 'INSUFFICIENT_STOCK');
                 }
 
                 let selectedVariant: any = undefined;
@@ -281,10 +284,6 @@ export async function POST(request: Request) {
                         : undefined;
                     if (!selectedVariant) {
                         throw new OrderCreationError(`The selected option for ${product.name || 'this product'} is no longer available`, 409, 'VARIANT_UNAVAILABLE');
-                    }
-                    const variantStock = numberOrZero(selectedVariant.stockQuantity ?? selectedVariant.stock);
-                    if (variantStock < item.quantity) {
-                        throw new OrderCreationError(`Only ${variantStock} unit(s) of ${product.name} (${selectedVariant.name}) are available`, 409, 'INSUFFICIENT_STOCK');
                     }
                     unitPrice = selectedVariant.price == null ? unitPrice : numberOrZero(selectedVariant.price);
                 }
@@ -461,19 +460,12 @@ export async function POST(request: Request) {
             for (const productId of productIds) {
                 const snapshot = products.get(productId)!;
                 const product: any = snapshot.data();
-                const quantity = quantityByProduct.get(productId) || 0;
-                const previousStock = numberOrZero(product.stockQuantity);
-                const nextStock = previousStock - quantity;
-                const variants = Array.isArray(product.variants) ? product.variants.map((variant: any) => {
-                    const line = input.items.find(item => item.id === productId && item.variantId === String(variant.id));
-                    return line
-                        ? { ...variant, stockQuantity: numberOrZero(variant.stockQuantity ?? variant.stock) - line.quantity }
-                        : variant;
-                }) : undefined;
+                const { previousStock, nextStock, totalQuantity: quantity, variants, inStock } =
+                    stockAfterOrder(product, input.items.filter(item => item.id === productId));
 
                 transaction.update(snapshot.ref, {
                     stockQuantity: nextStock,
-                    inStock: nextStock > 0,
+                    inStock,
                     ...(variants ? { variants } : {}),
                 });
                 transaction.set(adminDb.collection('inventory_history').doc(), {
