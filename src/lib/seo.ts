@@ -123,3 +123,65 @@ export function truncateMetaDescription(text: string, max = 158): string {
     const base = (lastSpace > 0 ? cut.slice(0, lastSpace) : cut.slice(0, max - 1)).replace(/[\s,;:—–-]+$/, '');
     return `${base}…`;
 }
+
+type StatsProduct = {
+    price: number;
+    brand?: string;
+    category: string;
+    inStock?: boolean;
+    variants?: Array<{ price?: number; stockQuantity?: number }>;
+};
+
+/** Every price a shopper can pay for the product: one per pack size, or the base price. */
+export function productPrices(product: StatsProduct): number[] {
+    const prices = product.variants?.length
+        ? product.variants.map(v => Number(v.price ?? product.price))
+        : [Number(product.price)];
+    return prices.filter(p => Number.isFinite(p) && p > 0);
+}
+
+function countBy(values: Array<string | undefined>): string[] {
+    const counts = new Map<string, number>();
+    for (const raw of values) {
+        const value = raw?.trim();
+        if (value) counts.set(value, (counts.get(value) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value]) => value);
+}
+
+/** Facts about a set of listed products, used to write unique copy for category and brand pages. */
+export function catalogStats(products: StatsProduct[]) {
+    const prices = products.flatMap(productPrices);
+    return {
+        count: products.length,
+        inStock: products.filter(p => p.inStock || (p.variants || []).some(v => Number(v.stockQuantity) > 0)).length,
+        minPrice: prices.length ? Math.min(...prices) : undefined,
+        maxPrice: prices.length ? Math.max(...prices) : undefined,
+        brands: countBy(products.map(p => p.brand)),
+        categories: countBy(products.map(p => p.category)),
+    };
+}
+
+export function formatKes(amount: number): string {
+    return `KES ${Math.round(amount).toLocaleString('en-KE')}`;
+}
+
+function listPhrase(items: string[]): string {
+    if (items.length <= 1) return items[0] || '';
+    return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** One factual sentence, e.g. "106 seed products from 21 brands, priced from KES 50 to KES 23,500." */
+export function catalogStatsSentence(stats: ReturnType<typeof catalogStats>, noun: string, opts: { brandsLabel?: boolean; categoriesLabel?: boolean } = {}): string {
+    if (!stats.count) return '';
+    const parts = [`${stats.count} ${noun}${stats.count === 1 ? '' : 's'}`];
+    if (opts.brandsLabel && stats.brands.length > 1) parts.push(`from ${stats.brands.length} brands including ${listPhrase(stats.brands.slice(0, 3))}`);
+    if (opts.categoriesLabel && stats.categories.length) parts.push(`across ${listPhrase(stats.categories.slice(0, 3))}`);
+    let sentence = parts.join(' ');
+    if (stats.minPrice !== undefined && stats.maxPrice !== undefined) {
+        sentence += stats.minPrice === stats.maxPrice
+            ? `, priced at ${formatKes(stats.minPrice)}`
+            : `, priced from ${formatKes(stats.minPrice)} to ${formatKes(stats.maxPrice)}`;
+    }
+    return `${sentence}.`;
+}

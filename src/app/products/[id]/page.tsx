@@ -4,7 +4,7 @@ import { getAllProductsServerCached, getProductByIdServerCached, getRelatedProdu
 import { absoluteUrl, SITE_URL } from '@/lib/site';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { kenyaOfferShippingDetails } from '@/lib/shipping-schema';
-import { productIdFromRouteParam, productSeoPath, productSeoSlug, truncateMetaDescription } from '@/lib/seo';
+import { formatKes, productIdFromRouteParam, productPrices, productSeoPath, productSeoSlug, slugifySeoValue, truncateMetaDescription } from '@/lib/seo';
 
 type Props = {
     params: Promise<{ id: string }>;
@@ -41,7 +41,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const productSummary = (product.description || `Certified ${product.category} available for delivery across Kenya.`)
         .replace(/\s+/g, ' ')
         .trim();
-    const seoDescription = truncateMetaDescription(`Buy ${product.name} online in Kenya for KES ${product.price.toLocaleString()}. ${productSummary}`);
+    const prices = productPrices(product);
+    const lowest = prices.length ? Math.min(...prices) : Number(product.price);
+    const priceText = prices.length > 1 && Math.max(...prices) !== lowest ? `from ${formatKes(lowest)}` : `for ${formatKes(lowest)}`;
+    const seoDescription = truncateMetaDescription(`Buy ${product.name}${product.brand ? ` by ${product.brand}` : ''} online in Kenya ${priceText}. ${productSummary}`);
 
     const ogImage = `${SITE_URL}/api/og/product?name=${encodeURIComponent(product.name)}&price=${product.price}&category=${encodeURIComponent(product.category)}&image=${encodeURIComponent(product.image)}`;
     const canonicalPath = productSeoPath(product);
@@ -141,7 +144,7 @@ export default async function Page({ params }: Props) {
         url: absoluteUrl(canonicalPath),
         name: product.name,
         image: productImages,
-        description: product.description || '',
+        description: (product.description || '').trim() || `${product.name}${product.brand ? ` by ${product.brand}` : ''}, from the ${product.category} range at Mel-Agri, delivered across Kenya.`,
         sku: product.productCode || String(product.id),
         ...(product.productCode ? { mpn: product.productCode } : {}),
         category: product.category,
@@ -172,8 +175,8 @@ export default async function Page({ params }: Props) {
             {
                 '@type': 'ListItem',
                 position: 2,
-                name: 'Products',
-                item: absoluteUrl('/products'),
+                name: product.category,
+                item: absoluteUrl(`/categories/${slugifySeoValue(product.category)}`),
             },
             {
                 '@type': 'ListItem',
