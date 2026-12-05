@@ -252,36 +252,102 @@ const DEFAULTS: Record<MarketingPageSlug, MarketingBlock[]> = {
       id: 'returns-header',
       type: 'pageHeader',
       data: {
-        title: 'Return Policy',
-        subtitle: 'We want you to be completely satisfied with your purchase. If you receive a defective or incorrect item, we are here to help.',
+        title: 'Returns & Refunds Policy',
+        subtitle:
+          'If something you ordered from Mel-Agri arrives damaged, is the wrong item, or is faulty, we will replace it or refund you. This page explains what can be returned, how to ask, and how refunds are paid.',
       },
     },
     {
-      id: 'returns-eligibility',
+      id: 'returns-summary',
+      type: 'callout',
+      data: {
+        title: 'The short version',
+        body: 'Check your order when it arrives. Report damaged, missing or wrong items within 48 hours. Other returns must be requested within 7 days of delivery or collection. Approved refunds go back to your M-Pesa within 5 business days.',
+        tone: 'green',
+      },
+    },
+    {
+      id: 'returns-check-on-delivery',
+      type: 'prose',
+      data: {
+        heading: '1. Check your order on delivery',
+        body: 'Please check your items when the rider or courier hands them over, or when you collect from our shop. If a bag is torn, a container is leaking, or something is missing, tell the rider and take clear photos before you sign or accept.\n\nReport damaged, missing or wrong items within 48 hours of delivery or collection, with your order number and photos. We will arrange a replacement or refund, and you will not pay any delivery cost for it.',
+      },
+    },
+    {
+      id: 'returns-eligible',
       type: 'bullets',
       data: {
-        heading: 'Eligibility for Returns',
+        heading: '2. What you can return (within 7 days)',
         items: [
-          'Items must be returned within 7 days of delivery or collection.',
-          'Items must be unused and in their original packaging.',
-          'Perishable goods (like certain seeds or live plants) may not be eligible for return.',
+          'Wrong item: you received a different product, size, pack size or quantity from what you ordered.',
+          'Damaged item: the product or its packaging was damaged before it reached you.',
+          'Faulty equipment: a sprayer, tool or other equipment does not work as it should. Manufacturer warranties also apply where the product has one.',
+          'Expired product: any product delivered past its expiry date.',
+          'Change of mind: unopened, unused items in their original sealed packaging, in a condition we can resell. This does not apply to the items listed in section 3.',
         ],
+      },
+    },
+    {
+      id: 'returns-not-eligible',
+      type: 'bullets',
+      data: {
+        heading: '3. What we cannot take back',
+        items: [
+          'Opened or partly used agrochemicals, including pesticides, herbicides, fungicides and foliar feeds. For safety and legal reasons they cannot be resold once the seal is broken.',
+          'Seed packs that have been opened, or seed that has been planted, unless the seed was faulty (see section 4).',
+          'Opened fertilizer bags, unless the bag was wrong, damaged or contaminated when it arrived.',
+          'Products damaged after delivery through wrong storage, mixing or use against the label instructions.',
+          'Items specially ordered or sourced for you, unless they arrived wrong, damaged or faulty.',
+        ],
+      },
+    },
+    {
+      id: 'returns-seed-performance',
+      type: 'prose',
+      data: {
+        heading: '4. Seeds and crop results',
+        body: 'Crop results depend on weather, soil, planting and care, so we cannot refund based on harvest alone. If you believe seed was faulty, for example very poor germination when planted correctly, contact us as soon as you notice it. Keep the packet with its lot number and your receipt, and take photos of the field. We will raise it with the seed company and share the outcome with you.',
       },
     },
     {
       id: 'returns-how',
       type: 'prose',
       data: {
-        heading: 'How to Initiate a Return',
-        body: 'Go to your Orders Dashboard, select the order, and click “Request Return”. You can also contact support with your order number and photos if the item arrived damaged.',
+        heading: '5. How to start a return',
+        body: 'Log in, open the order under Orders in your dashboard, and tap Request Return. Tell us what went wrong in a few words. You can also WhatsApp or call us on 0788 970757, or email support@melagri.com, with your order number and photos.\n\nWe reply within one business day. If we need the item back, we will tell you whether a rider will pick it up or whether to drop it at our shop at Mbitini House, Mbolu Malu Road, Machakos. Please keep the item, its packaging and any labels until the return is settled.',
+      },
+    },
+    {
+      id: 'returns-delivery-costs',
+      type: 'prose',
+      data: {
+        heading: '6. Who pays for return delivery',
+        body: 'If the item was wrong, damaged, faulty or expired, Mel-Agri pays for the return and for delivering the replacement. For a change-of-mind return, you pay the cost of getting the item back to us, and the original delivery fee is not refunded.',
       },
     },
     {
       id: 'returns-refunds',
       type: 'prose',
       data: {
-        heading: 'Refunds',
-        body: 'Once we receive and inspect your return, we will notify you of the approval or rejection of your refund. Approved refunds are processed through the payment method agreed with our support team, normally M-Pesa, within 5-7 business days.',
+        heading: '7. Refunds',
+        body: 'Once we approve your return, and receive the item where we asked for it back, we will offer a replacement or a refund. Refunds are paid to the M-Pesa number used for the order, or to another number you confirm with our support team, within 5 business days of approval. If we cannot approve a return, we will tell you why.\n\nWhere the whole order was our mistake, the delivery fee is refunded too.',
+      },
+    },
+    {
+      id: 'returns-cancellations',
+      type: 'prose',
+      data: {
+        heading: '8. Cancelling an order',
+        body: 'Orders that are not yet paid can be cancelled from your Orders dashboard while they are still being processed. If you have already paid and the order has not left our shop, contact us and we will cancel it and refund you in full. Once an order has been dispatched, it follows this returns policy instead.',
+      },
+    },
+    {
+      id: 'returns-rights',
+      type: 'prose',
+      data: {
+        heading: '9. Your rights',
+        body: 'This policy does not take away any rights you have under Kenyan law, including the Consumer Protection Act, 2012. For bulk, farm-group or business orders, any terms agreed in writing with Mel-Agri apply alongside this policy.',
       },
     },
   ],
