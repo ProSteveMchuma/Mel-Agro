@@ -9,7 +9,7 @@ import type { MarketingBlocksPage } from '@/lib/cms-marketing';
 export const metadata: Metadata = {
     title: 'Returns & Refunds Policy',
     description:
-        'Mel-Agri return policy: 7-day returns on defective or incorrect agricultural inputs. Original packaging required, sealed seed packs only. Read our full return guidelines.',
+        'Mel-Agri returns and refunds: report damaged or wrong items within 48 hours, return eligible farm inputs within 7 days, and get approved refunds to M-Pesa within 5 business days.',
     alternates: { canonical: '/returns' },
     robots: { index: true, follow: true },
 };

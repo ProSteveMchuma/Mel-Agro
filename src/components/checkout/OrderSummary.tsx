@@ -2,6 +2,7 @@
 
 import { useCart } from "@/context/CartContext";
 import Image from "next/image";
+import Link from "next/link";
 import { skipImageOptimizer } from "@/lib/product-image";
 
 interface OrderSummaryProps {
@@ -159,8 +160,10 @@ export default function OrderSummary({
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     </div>
                     <div>
-                        <div className="text-xs font-bold text-gray-900">Money-Back Guarantee</div>
-                        <div className="text-[10px] text-gray-500">30-day return policy</div>
+                        <div className="text-xs font-bold text-gray-900">Easy Returns</div>
+                        <Link href="/returns" target="_blank" className="text-[10px] text-gray-500 underline hover:text-melagri-primary">
+                            7-day return policy
+                        </Link>
                     </div>
                 </div>
             </div>
