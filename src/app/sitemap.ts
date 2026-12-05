@@ -35,8 +35,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const products = await getAllProductsServerCached(1000);
         productRoutes = products.map((product) => {
             const updated = toDate((product as any).updatedAt) || toDate((product as any).createdAt);
+            const images = (product.images?.length ? product.images : [product.image])
+                .filter(Boolean)
+                .slice(0, 5)
+                .map(img => (/^https?:\/\//i.test(img) ? img : `${SITE_URL}${img.startsWith('/') ? img : `/${img}`}`));
             return {
                 url: `${SITE_URL}${productSeoPath(product)}`,
+                ...(images.length ? { images } : {}),
                 ...(updated ? { lastModified: updated } : {}),
                 changeFrequency: 'weekly' as const,
                 priority: 0.7,

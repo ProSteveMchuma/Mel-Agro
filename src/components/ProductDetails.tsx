@@ -240,7 +240,9 @@ export default function ProductDetails({ id, initialProduct, initialRelatedProdu
                     {/* Right Column: Info */}
                     <div className="flex flex-col">
                         <span className="text-green-600 font-bold text-xs uppercase tracking-wider mb-2">
-                            {product.brand || "MEL-AGRI QUALITY"}
+                            {product.brand
+                                ? <Link href={`/brands/${slugifySeoValue(product.brand)}`} className="hover:underline">{product.brand}</Link>
+                                : "MEL-AGRI QUALITY"}
                         </span>
 
                         <div className="flex justify-between items-start">
@@ -478,70 +480,58 @@ export default function ProductDetails({ id, initialProduct, initialRelatedProdu
                         </div>
 
                         {/* Tab Content */}
+                        {/* All three panels are in the HTML so search engines read them; only the active one is shown. */}
                         <div className="min-h-[300px] relative">
-                            <AnimatePresence mode="wait">
-                                {activeTab === 'description' && (
-                                    <motion.div
-                                        key="description"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="space-y-6"
-                                    >
-                                        <h3 className="text-lg font-bold text-gray-900">Product Overview</h3>
-                                        <IntelligentDescription text={product.description || ""} />
-                                    </motion.div>
-                                )}
+                            <div hidden={activeTab !== 'description'} className="space-y-6">
+                                <h3 className="text-lg font-bold text-gray-900">Product Overview</h3>
+                                <IntelligentDescription text={product.description || ""} />
+                                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 rounded-xl border border-gray-200 bg-white p-6 text-sm">
+                                    {product.brand && (
+                                        <div><dt className="font-bold text-gray-900">Brand</dt><dd className="text-gray-600"><Link href={`/brands/${slugifySeoValue(product.brand)}`} className="text-green-700 hover:underline">{product.brand}</Link></dd></div>
+                                    )}
+                                    <div><dt className="font-bold text-gray-900">Category</dt><dd className="text-gray-600"><Link href={`/categories/${slugifySeoValue(product.category)}`} className="text-green-700 hover:underline">{product.category}</Link>{product.subCategory ? ` / ${product.subCategory}` : ''}</dd></div>
+                                    <div className="sm:col-span-2"><dt className="font-bold text-gray-900">{product.variants?.length ? 'Pack sizes and prices' : 'Price'}</dt><dd className="text-gray-600">
+                                        {product.variants?.length
+                                            ? product.variants.map(v => `${v.name}: KES ${Number(v.price ?? product.price).toLocaleString('en-KE')}${Number(v.stockQuantity) > 0 ? '' : ' (out of stock)'}`).join(' · ')
+                                            : `KES ${Number(product.price).toLocaleString('en-KE')}${product.inStock ? '' : ' (out of stock)'}`}
+                                    </dd></div>
+                                    <div className="sm:col-span-2"><dt className="font-bold text-gray-900">Delivery</dt><dd className="text-gray-600">Delivered across Kenya from Machakos. Pay with M-PESA. See <Link href="/delivery" className="text-green-700 hover:underline">delivery fees and times</Link>.</dd></div>
+                                </dl>
+                            </div>
 
-                                {activeTab === 'specifications' && (
-                                    <motion.div
-                                        key="specs"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                    >
-                                        <h3 className="text-lg font-bold text-gray-900 mb-4">Detailed Specifications</h3>
-                                        <div className="bg-white border border-gray-200 rounded-xl p-6">
-                                            {Array.isArray(product.specification) ? (
-                                                <ul className="list-disc list-inside space-y-2">
-                                                    {product.specification.map((spec, i) => (
-                                                        <li key={i} className="text-gray-600 text-sm">{spec}</li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <p className="text-gray-600 text-sm leading-relaxed">
-                                                    {product.specification || "No detailed specifications provided for this product."}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </motion.div>
-                                )}
+                            <div hidden={activeTab !== 'specifications'}>
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Detailed Specifications</h3>
+                                <div className="bg-white border border-gray-200 rounded-xl p-6">
+                                    {Array.isArray(product.specification) ? (
+                                        <ul className="list-disc list-inside space-y-2">
+                                            {product.specification.map((spec, i) => (
+                                                <li key={i} className="text-gray-600 text-sm">{spec}</li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-gray-600 text-sm leading-relaxed">
+                                            {product.specification || "No detailed specifications provided for this product."}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
 
-                                {activeTab === 'usage' && (
-                                    <motion.div
-                                        key="usage"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="space-y-4"
-                                    >
-                                        <h3 className="text-lg font-bold text-gray-900">Usage Instructions</h3>
-                                        <div className="bg-green-50 p-6 rounded-xl border border-green-100">
-                                            {Array.isArray(product.howToUse) ? (
-                                                <ul className="list-decimal list-inside space-y-3">
-                                                    {product.howToUse.map((step, i) => (
-                                                        <li key={i} className="text-sm text-gray-700">{step}</li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <p className="text-sm text-gray-700">
-                                                    {product.howToUse || "Follow standard agricultural practices for application. Refer to product packaging for specific instructions."}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                            <div hidden={activeTab !== 'usage'} className="space-y-4">
+                                <h3 className="text-lg font-bold text-gray-900">Usage Instructions</h3>
+                                <div className="bg-green-50 p-6 rounded-xl border border-green-100">
+                                    {Array.isArray(product.howToUse) ? (
+                                        <ul className="list-decimal list-inside space-y-3">
+                                            {product.howToUse.map((step, i) => (
+                                                <li key={i} className="text-sm text-gray-700">{step}</li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-sm text-gray-700">
+                                            {product.howToUse || "Follow standard agricultural practices for application. Refer to product packaging for specific instructions."}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
 
