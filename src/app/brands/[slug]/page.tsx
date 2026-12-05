@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!brand) return { title: 'Brand Not Found', robots: { index: false, follow: false } };
     const canonical = `/brands/${slugifySeoValue(brand)}`;
     const stats = catalogStats(await getProductsByTaxonomyCached('brand', brand, 200));
-    const title = `${brand} Products in Kenya: Prices & Delivery`;
+    const title = brand.length > 24 ? `${brand} Products in Kenya` : `${brand} Products in Kenya: Prices & Delivery`;
     const description = truncateMetaDescription(`Buy ${brand} online at Mel-Agri: ${catalogStatsSentence(stats, 'product', { categoriesLabel: true }) || 'current prices and pack sizes.'} Pay with M-PESA, delivered across Kenya.`);
     return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical, type: 'website', images: ['/images/melagri-social.jpg'] } };
 }

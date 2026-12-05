@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const products = await getProductsByTaxonomyCached('category', category, 200);
     const stats = catalogStats(products);
     const title = `Buy ${category} Online in Kenya`;
-    const description = truncateMetaDescription(`Shop ${catalogStatsSentence(stats, 'product', { brandsLabel: true }) || `${category} online.`} Delivered across Kenya from Machakos.`);
+    const description = truncateMetaDescription(`Shop ${catalogStatsSentence(stats, 'product', { brandsLabel: true, names: false }) || `${category} online.`} ${stats.brands.length ? `Top brands: ${stats.brands.slice(0, 2).join(', ')}. ` : ''}Delivered across Kenya, pay with M-PESA.`);
     return { title, description, alternates: { canonical }, openGraph: { title, description, type: 'website', url: canonical, images: ['/images/melagri-social.jpg'] } };
 }
 

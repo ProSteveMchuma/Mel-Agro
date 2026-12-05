@@ -33,3 +33,8 @@ test('catalogStatsSentence writes a plain factual sentence', () => {
     assert.equal(catalogStatsSentence(catalogStats([]), 'product'), '');
     assert.equal(formatKes(1234.4), 'KES 1,234');
 });
+
+test('catalogStatsSentence can leave brand names out for short meta descriptions', () => {
+    assert.equal(catalogStatsSentence(catalogStats(products), 'product', { brandsLabel: true, names: false }),
+        '4 products from 2 brands, priced from KES 50 to KES 23,500.');
+});

@@ -172,10 +172,10 @@ function listPhrase(items: string[]): string {
 }
 
 /** One factual sentence, e.g. "106 seed products from 21 brands, priced from KES 50 to KES 23,500." */
-export function catalogStatsSentence(stats: ReturnType<typeof catalogStats>, noun: string, opts: { brandsLabel?: boolean; categoriesLabel?: boolean } = {}): string {
+export function catalogStatsSentence(stats: ReturnType<typeof catalogStats>, noun: string, opts: { brandsLabel?: boolean; categoriesLabel?: boolean; names?: boolean } = {}): string {
     if (!stats.count) return '';
     const parts = [`${stats.count} ${noun}${stats.count === 1 ? '' : 's'}`];
-    if (opts.brandsLabel && stats.brands.length > 1) parts.push(`from ${stats.brands.length} brands including ${listPhrase(stats.brands.slice(0, 3))}`);
+    if (opts.brandsLabel && stats.brands.length > 1) parts.push(`from ${stats.brands.length} brands${opts.names === false ? '' : ` including ${listPhrase(stats.brands.slice(0, 3))}`}`);
     if (opts.categoriesLabel && stats.categories.length) parts.push(`across ${listPhrase(stats.categories.slice(0, 3))}`);
     let sentence = parts.join(' ');
     if (stats.minPrice !== undefined && stats.maxPrice !== undefined) {
