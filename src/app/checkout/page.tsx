@@ -1317,19 +1317,19 @@ export default function CheckoutPage() {
                                                         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 flex items-start gap-2">
                                                             <span className="text-emerald-600 text-sm mt-0.5">⚡</span>
                                                             <p className="text-xs text-emerald-800 leading-relaxed">
-                                                                <span className="font-bold">Just pay — we&apos;ll detect it automatically</span> within seconds. The code field below is only a backup if it doesn&apos;t show up.
+                                                                <span className="font-bold">Pay to the till, then paste the M-Pesa code from your SMS below.</span> We check the code with Safaricom and confirm your order automatically.
                                                             </p>
                                                         </div>
 
                                                         <div className="space-y-2">
-                                                            <label className="block text-sm font-bold text-gray-900">M-Pesa Transaction Code <span className="text-gray-400 font-normal">(optional)</span></label>
+                                                            <label className="block text-sm font-bold text-gray-900">M-Pesa Transaction Code <span className="text-gray-400 font-normal">(recommended)</span></label>
                                                             <Input
                                                                 name="transactionCode"
                                                                 placeholder="e.g. QHG45..."
                                                                 className="uppercase tracking-widest font-mono"
                                                                 format="uppercase"
                                                             />
-                                                            <p className="text-xs text-gray-500">Only enter if our auto-detection didn&apos;t catch your payment.</p>
+                                                            <p className="text-xs text-gray-500">The code looks like QHG45ABC12. If you skip it, we still try to match your payment by phone number and amount.</p>
                                                         </div>
                                                     </div>
                                                 )}

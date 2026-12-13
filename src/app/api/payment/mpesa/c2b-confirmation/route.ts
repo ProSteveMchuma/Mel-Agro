@@ -64,20 +64,8 @@ export async function POST(request: Request) {
         let matchReason: string | null = null;
         let candidateIds: string[] = [];
 
-        // 1. Paybill-style reference: the full order id typed as the account number.
-        if (billRef && !billRef.includes('/')) {
-            try {
-                const direct = await adminDb.collection('orders').doc(billRef).get();
-                const data = direct.data();
-                if (direct.exists && data?.paymentStatus !== 'Paid' && data?.status !== 'Cancelled') {
-                    matchedOrderId = direct.id;
-                    matchReason = 'BillRefNumber=fullOrderId';
-                }
-            } catch { /* not a valid document id */ }
-        }
-
-        // 2. The customer already typed this M-Pesa code on the order.
-        if (!matchedOrderId) {
+        // 1. Main path: the customer typed this M-Pesa code at checkout or on the order page.
+        {
             const claimedSnap = await adminDb
                 .collection('orders')
                 .where('claimedMpesaReceipt', '==', transID)
@@ -89,7 +77,19 @@ export async function POST(request: Request) {
             }
         }
 
-        // 3. Till payments carry no reference: match recent unpaid orders by phone + exact amount.
+        // 2. Paybill-style reference: the full order id typed as the account number.
+        if (!matchedOrderId && billRef && !billRef.includes('/')) {
+            try {
+                const direct = await adminDb.collection('orders').doc(billRef).get();
+                const data = direct.data();
+                if (direct.exists && data?.paymentStatus !== 'Paid' && data?.status !== 'Cancelled') {
+                    matchedOrderId = direct.id;
+                    matchReason = 'BillRefNumber=fullOrderId';
+                }
+            } catch { /* not a valid document id */ }
+        }
+
+        // 3. Fallback when no code was typed: match recent unpaid orders by phone + exact amount.
         if (!matchedOrderId) {
             const openSnap = await adminDb
                 .collection('orders')

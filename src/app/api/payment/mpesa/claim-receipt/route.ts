@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { isValidMpesaReceipt, normalizeMpesaReceipt } from '@/lib/mpesa';
-import { markOrderPaidWithReceipt } from '@/lib/mpesa-orders';
 import { requireOrderOwnerOrAdmin } from '@/lib/auth-server';
 import { enforceRateLimit } from '@/lib/request-guard';
-import { queryTransactionStatus } from '@/lib/mpesa-server';
+import { resolveClaimedReceipt } from '@/lib/receipt-claim-server';
 
 export async function POST(request: Request) {
     const limited = enforceRateLimit(request, 'mpesa-claim-receipt', 8, 10 * 60_000);
@@ -49,93 +48,27 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: false, message: 'This order was cancelled' }, { status: 409 });
         }
 
-        const dupSnap = await adminDb.collection('transactions').where('receipt', '==', receipt).limit(1).get();
-        if (!dupSnap.empty) {
-            const existing = dupSnap.docs[0].data();
-            if (existing.orderId !== orderId) {
-                return NextResponse.json(
-                    { success: false, message: 'This M-Pesa code is already linked to another order' },
-                    { status: 409 },
-                );
-            }
+        const result = await resolveClaimedReceipt({
+            orderId,
+            order,
+            receipt,
+            actorId: owner.uid || null,
+            recordedBy: `Customer receipt (${owner.email || owner.uid})`,
+            resolvedVia: 'CUSTOMER_RECEIPT_C2B',
+        });
+        if (result.outcome === 'conflict') {
+            return NextResponse.json({ success: false, message: result.message }, { status: 409 });
         }
-
-        const c2bSnap = await adminDb.collection('c2bPayments').where('transID', '==', receipt).limit(1).get();
-        if (!c2bSnap.empty) {
-            const c2b = c2bSnap.docs[0].data();
-            if (c2b.matchedOrderId && c2b.matchedOrderId !== orderId) {
-                return NextResponse.json(
-                    { success: false, message: 'This M-Pesa code is already linked to another order' },
-                    { status: 409 },
-                );
-            }
-
-            const amount = Number(c2b.amount || 0);
-            const orderTotal = Number(order.total || 0);
-            const amountMatches = orderTotal > 0 && Math.abs(amount - orderTotal) < 1;
-
-            if (amountMatches) {
-                await markOrderPaidWithReceipt({
-                    orderId,
-                    order,
-                    receipt,
-                    amountPaid: amount,
-                    phone: c2b.phone || order.phone,
-                    transactionDate: c2b.transTime || undefined,
-                    paymentMethod: order.paymentMethod || 'M-Pesa',
-                    paymentResolvedVia: 'CUSTOMER_RECEIPT_C2B',
-                    recordedBy: `Customer receipt (${owner.email || owner.uid})`,
-                    extraOrderFields: {
-                        claimedReceiptBy: owner.uid,
-                        claimedReceiptAt: new Date().toISOString(),
-                    },
-                });
-                await c2bSnap.docs[0].ref.update({
-                    status: 'Matched',
-                    matchedOrderId: orderId,
-                    matchReason: 'CustomerClaimedReceipt',
-                    matchedAt: new Date().toISOString(),
-                });
-                return NextResponse.json({
-                    success: true,
-                    paid: true,
-                    paymentStatus: 'Paid',
-                    message: 'Payment confirmed. Thank you.',
-                });
-            }
+        if (result.outcome === 'paid') {
+            return NextResponse.json({
+                success: true,
+                paid: true,
+                paymentStatus: 'Paid',
+                message: 'Payment confirmed. Thank you.',
+            });
         }
 
         const now = new Date().toISOString();
-        const pendingUpdate: Record<string, unknown> = {
-            claimedMpesaReceipt: receipt,
-            claimedReceiptBy: owner.uid,
-            claimedReceiptAt: now,
-            paymentStatus: 'Pending Verification',
-            status: 'Pending Payment',
-            paymentFailureMessage: null,
-            updatedAt: now,
-        };
-
-        if (process.env.MPESA_INITIATOR_NAME && process.env.MPESA_INITIATOR_PASSWORD && process.env.MPESA_CONSUMER_KEY) {
-            try {
-                const data = await queryTransactionStatus({
-                    transactionId: receipt,
-                    remarks: `Customer claim for order ${String(orderId).slice(0, 8)}`,
-                });
-                if (data.ResponseCode === '0') {
-                    pendingUpdate.statusQueryConversationId = data.ConversationID || null;
-                    pendingUpdate.statusQueryOriginatorConversationId = data.OriginatorConversationID || null;
-                    pendingUpdate.statusQueryInitiatedAt = now;
-                    pendingUpdate.statusQueryInitiatedBy = owner.uid;
-                    pendingUpdate.statusQueryCode = receipt;
-                    pendingUpdate.manualVerificationAction = 'customer-claim-pending';
-                }
-            } catch (error) {
-                console.warn('Customer receipt auto-verify skipped:', error);
-            }
-        }
-
-        await orderSnap.ref.update(pendingUpdate);
         await adminDb.collection('adminAuditLog').add({
             action: 'customer_mpesa_receipt_claimed',
             actorId: owner.uid,
