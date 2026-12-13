@@ -30,6 +30,7 @@ MPESA_CONSUMER_KEY=your_consumer_key
 MPESA_CONSUMER_SECRET=your_consumer_secret
 MPESA_PASSKEY=your_passkey
 MPESA_SHORTCODE=174379           # Sandbox default; in production this is your Head Office / Store Number
+MPESA_C2B_SHORTCODE=             # Optional: shortcode to register till (C2B) callbacks on, if it differs from MPESA_SHORTCODE
 MPESA_TILL_NUMBER=174379         # Same as shortcode for Paybill, OR your Till Number for Buy Goods
 MPESA_CALLBACK_URL=https://your-domain.com/api/payment/mpesa/callback
 NEXT_PUBLIC_BASE_URL=https://your-domain.com
@@ -143,3 +144,12 @@ npm run check:env:production
 ```
 
 The command reports missing variable names only and never prints secret values. After deployment, `GET /api/health` returns HTTP 200 only when launch configuration is ready; otherwise it returns HTTP 503 without identifying individual missing credentials.
+
+## Auto-confirming till payments (C2B)
+
+Customers who pay the till directly, outside STK push, are confirmed by Safaricom's C2B callback.
+Register the URLs once from **Admin > Settings > M-Pesa**. They are
+`https://www.melagri.com/api/payments/till/confirmation` and `/api/payments/till/validation`.
+Daraja refuses C2B URLs that contain `mpesa`, `safaricom`, `exe`, `cmd`, `sql` or `query`, so the
+older `/api/payment/mpesa/c2b-*` paths cannot be registered. In production a shortcode keeps its first
+registration: delete the old URLs in the Daraja portal (Self Services > URL Management) before registering again.

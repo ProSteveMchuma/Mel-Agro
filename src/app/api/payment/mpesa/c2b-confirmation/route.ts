@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifySafaricomCallback } from '@/lib/safaricom-ips';
 import { normalizeMpesaReceipt } from '@/lib/mpesa';
-import { notifyCustomerPaymentReceived } from '@/lib/payment-notifications';
+import { markOrderPaidWithReceipt } from '@/lib/mpesa-orders';
+import { pickOrderForC2B, UNPAID_STATUSES, type C2BOrderCandidate } from '@/lib/c2b-match';
 
 export async function POST(request: Request) {
     const ipCheck = verifySafaricomCallback(request);
@@ -56,38 +57,26 @@ export async function POST(request: Request) {
         }
 
         const amount = Number(TransAmount) || 0;
-        const phone = String(MSISDN || '').replace(/\D/g, '');
+        const phone = String(MSISDN || '').trim();
         const billRef = String(BillRefNumber || '').trim();
 
         let matchedOrderId: string | null = null;
         let matchReason: string | null = null;
+        let candidateIds: string[] = [];
 
-        if (billRef) {
+        // 1. Paybill-style reference: the full order id typed as the account number.
+        if (billRef && !billRef.includes('/')) {
             try {
                 const direct = await adminDb.collection('orders').doc(billRef).get();
-                if (direct.exists && direct.data()?.paymentStatus !== 'Paid') {
+                const data = direct.data();
+                if (direct.exists && data?.paymentStatus !== 'Paid' && data?.status !== 'Cancelled') {
                     matchedOrderId = direct.id;
                     matchReason = 'BillRefNumber=fullOrderId';
                 }
-            } catch { /* ignore */ }
-
-            if (!matchedOrderId) {
-                const prefixSnap = await adminDb
-                    .collection('orders')
-                    .where('paymentStatus', 'in', ['Unpaid', 'Failed', 'Pending Verification'])
-                    .limit(50)
-                    .get();
-                for (const d of prefixSnap.docs) {
-                    if (d.id.toLowerCase().startsWith(billRef.toLowerCase()) ||
-                        d.id.toLowerCase().slice(0, 8) === billRef.toLowerCase()) {
-                        matchedOrderId = d.id;
-                        matchReason = 'BillRefNumber=orderIdPrefix';
-                        break;
-                    }
-                }
-            }
+            } catch { /* not a valid document id */ }
         }
 
+        // 2. The customer already typed this M-Pesa code on the order.
         if (!matchedOrderId) {
             const claimedSnap = await adminDb
                 .collection('orders')
@@ -100,28 +89,23 @@ export async function POST(request: Request) {
             }
         }
 
-        if (!matchedOrderId && phone && amount) {
-            const phoneVariants = [phone, '0' + phone.slice(-9), '+' + phone, phone.slice(-9)];
-            const candidates = await adminDb
+        // 3. Till payments carry no reference: match recent unpaid orders by phone + exact amount.
+        if (!matchedOrderId) {
+            const openSnap = await adminDb
                 .collection('orders')
-                .where('paymentStatus', 'in', ['Unpaid', 'Failed', 'Pending Verification'])
-                .limit(50)
+                .where('paymentStatus', 'in', UNPAID_STATUSES)
+                .limit(500)
                 .get();
-            for (const d of candidates.docs) {
-                const data = d.data();
-                const orderPhone = String(data.phone || '').replace(/\D/g, '');
-                const orderTotal = Number(data.total) || 0;
-                const phoneMatches = phoneVariants.some(v => v.replace(/\D/g, '') === orderPhone || orderPhone.endsWith(v.replace(/\D/g, '').slice(-9)));
-                const amountMatches = Math.abs(orderTotal - amount) < 1;
-                if (phoneMatches && amountMatches) {
-                    matchedOrderId = d.id;
-                    matchReason = 'Phone+Amount';
-                    break;
-                }
-            }
+            const match = pickOrderForC2B(
+                { amount, msisdn: phone, firstName: FirstName || null, billRef },
+                openSnap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<C2BOrderCandidate, 'id'>) })),
+            );
+            matchedOrderId = match.orderId;
+            matchReason = match.reason;
+            if (match.orderId === null) candidateIds = match.candidateIds || [];
         }
 
-        await adminDb.collection('c2bPayments').add({
+        const c2bRef = await adminDb.collection('c2bPayments').add({
             transID,
             transactionType: TransactionType || null,
             amount,
@@ -137,59 +121,37 @@ export async function POST(request: Request) {
             transTime: TransTime || null,
             matchedOrderId,
             matchReason,
+            candidateOrderIds: candidateIds,
             status: matchedOrderId ? 'Matched' : 'Unmatched',
             recordedAt: new Date().toISOString(),
             raw: payload,
         });
 
         if (matchedOrderId) {
-            const orderRef = adminDb.collection('orders').doc(matchedOrderId);
-            const orderSnap = await orderRef.get();
+            const orderSnap = await adminDb.collection('orders').doc(matchedOrderId).get();
             const orderData = orderSnap.data();
 
-            if (orderData?.paymentStatus !== 'Paid') {
-                await orderRef.update({
-                    paymentStatus: 'Paid',
-                    processingAt: new Date().toISOString(),
-                    paymentMethod: 'M-Pesa Till (C2B)',
-                    transactionId: transID,
-                    mpesaReceiptNumber: transID,
-                    mpesaPhoneNumber: phone,
-                    mpesaTransactionDate: TransTime || null,
-                    amountPaid: amount,
-                    status: orderData?.status === 'Pending Payment' || !orderData?.status ? 'Processing' : orderData.status,
-                    stockReservationStatus: 'committed',
-                    paidAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                    paymentResolvedVia: `C2B_AUTO_${matchReason}`,
-                });
-
-                await adminDb.collection('transactions').add({
-                    orderId: matchedOrderId,
-                    userId: orderData?.userId || null,
-                    amount,
-                    receipt: transID,
-                    phone,
-                    method: 'M-Pesa Till (C2B)',
-                    date: new Date().toISOString(),
-                    status: 'Success',
-                    recordedBy: 'System (C2B Auto-Match)',
-                    matchReason,
-                });
-
-                void notifyCustomerPaymentReceived({
-                    orderId: matchedOrderId,
-                    order: {
-                        ...orderData,
+            if (orderData && orderData.paymentStatus !== 'Paid') {
+                const paidInFull = amount + 1 > (Number(orderData.total) || 0);
+                if (!paidInFull) {
+                    await c2bRef.update({ status: 'Unmatched', matchReason: `${matchReason}:Underpaid`, matchedOrderId: null, candidateOrderIds: [matchedOrderId] });
+                } else {
+                    await markOrderPaidWithReceipt({
+                        orderId: matchedOrderId,
+                        order: orderData,
+                        receipt: transID,
                         amountPaid: amount,
-                        mpesaReceiptNumber: transID,
+                        phone: orderData.phone || phone,
+                        transactionDate: TransTime ? String(TransTime) : undefined,
                         paymentMethod: 'M-Pesa Till (C2B)',
-                    },
-                    receipt: transID,
-                    phone: phone || orderData?.phone,
-                    method: 'M-Pesa Till (C2B)',
-                });
+                        paymentResolvedVia: `C2B_AUTO_${matchReason}`,
+                        recordedBy: 'System (C2B Auto-Match)',
+                        extraOrderFields: { mpesaPayerPhoneMasked: phone || null },
+                    });
+                }
             }
+        } else {
+            console.info('C2B payment left for admin to link', { reason: matchReason, candidates: candidateIds.length });
         }
 
         return NextResponse.json({ ResultCode: 0, ResultDesc: 'Accepted' });
