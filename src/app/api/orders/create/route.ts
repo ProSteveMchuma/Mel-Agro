@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { isValidMpesaReceipt, normalizeMpesaReceipt } from '@/lib/mpesa';
+import { resolveClaimedReceipt } from '@/lib/receipt-claim-server';
 import { z } from 'zod';
 import * as admin from 'firebase-admin';
 import { adminDb } from '@/lib/firebase-admin';
@@ -368,6 +370,8 @@ export async function POST(request: Request) {
             }
 
             const payment = paymentDetails(input.paymentMethod, input.transactionCode);
+            const typedReceipt = input.paymentMethod === 'manual_mpesa' ? normalizeMpesaReceipt(input.transactionCode) : '';
+            const claimedReceipt = isValidMpesaReceipt(typedReceipt) ? typedReceipt : '';
             const shipping = input.shippingMethod === 'pickup'
                 ? {
                     ...input.shipping,
@@ -430,6 +434,7 @@ export async function POST(request: Request) {
                 paymentMethod: staffMeta ? WHATSAPP_STAFF_ORDER.paymentMethod : payment.paymentMethod,
                 paymentStatus: staffMeta ? WHATSAPP_STAFF_ORDER.paymentStatus : payment.paymentStatus,
                 status: staffMeta ? WHATSAPP_STAFF_ORDER.status : payment.status,
+                ...(claimedReceipt ? { claimedMpesaReceipt: claimedReceipt, claimedReceiptBy: uid, claimedReceiptAt: date } : {}),
                 notificationPreferences: ['sms'],
                 date,
                 createdAt: date,
@@ -559,6 +564,27 @@ export async function POST(request: Request) {
                 });
             } catch (auditError) {
                 console.warn('WhatsApp order audit failed (non-fatal):', auditError);
+            }
+        }
+
+        // The customer typed their M-Pesa code at checkout: confirm it now if
+        // Safaricom already told us about that payment, or start checking it.
+        const checkoutReceipt = String((order as { claimedMpesaReceipt?: string }).claimedMpesaReceipt || '');
+        if (checkoutReceipt) {
+            try {
+                const result = await resolveClaimedReceipt({
+                    orderId: order.id,
+                    order,
+                    receipt: checkoutReceipt,
+                    actorId: order.userId || null,
+                    recordedBy: 'Customer checkout code',
+                    resolvedVia: 'CHECKOUT_RECEIPT_CODE',
+                });
+                if (result.outcome === 'paid') {
+                    Object.assign(order, { paymentStatus: 'Paid', status: 'Processing', mpesaReceiptNumber: checkoutReceipt });
+                }
+            } catch (claimError) {
+                console.warn('Checkout M-Pesa code check failed (non-fatal):', claimError);
             }
         }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { getAuth } from "firebase/auth";
 import { MPESA_TILL_DISPLAY } from "@/lib/site";
+import { C2B_CONFIRMATION_PATH, C2B_VALIDATION_PATH } from "@/lib/c2b-paths";
 
 async function authedFetch(url: string, init: RequestInit = {}) {
     const token = await getAuth().currentUser?.getIdToken();
@@ -23,6 +24,7 @@ export default function MpesaSettingsPage() {
     const [config, setConfig] = useState<any>(null);
     const [baseUrl, setBaseUrl] = useState('');
     const [responseType, setResponseType] = useState<'Completed' | 'Cancelled'>('Completed');
+    const [shortCode, setShortCode] = useState('');
 
     useEffect(() => {
         loadConfig();
@@ -54,7 +56,7 @@ export default function MpesaSettingsPage() {
         try {
             const res = await authedFetch('/api/payment/mpesa/register-c2b', {
                 method: 'POST',
-                body: JSON.stringify({ baseUrl, responseType }),
+                body: JSON.stringify({ baseUrl, responseType, ...(shortCode.trim() ? { shortCode: shortCode.trim() } : {}) }),
             });
             const data = await res.json();
             if (data.success) {
@@ -100,7 +102,7 @@ export default function MpesaSettingsPage() {
                         const registeredHost = (() => { try { return new URL(config.confirmationURL).host; } catch { return ''; } })();
                         const liveHost = (() => { try { return new URL(liveBase).host; } catch { return ''; } })();
                         const domainMismatch = registeredHost && liveHost && registeredHost !== liveHost;
-                        const fullySetUp = config.registrationSuccessful && !domainMismatch;
+                        const fullySetUp = config.registrationSuccessful && !domainMismatch && !config.urlBlockedBySafaricom;
                         return (
                             <div className="space-y-4">
                                 {fullySetUp && (
@@ -120,6 +122,12 @@ export default function MpesaSettingsPage() {
                                         Last registered {config.registeredAt ? new Date(config.registeredAt).toLocaleString() : 'unknown'}
                                     </span>
                                 </div>
+                                {config.urlBlockedBySafaricom && (
+                                    <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-800">
+                                        <p className="font-bold mb-1">Safaricom will not call these URLs</p>
+                                        <p className="text-xs">The registered URLs contain the word &quot;mpesa&quot;, which Daraja blocks for C2B callbacks, so till payments never reach the site. Register again below: the new URLs end in <code className="font-mono">{C2B_CONFIRMATION_PATH}</code>. If Safaricom answers that URLs are already registered, delete them in the Daraja portal under Self Services &gt; URL Management first.</p>
+                                    </div>
+                                )}
                                 {domainMismatch && (
                                     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">
                                         <p className="font-bold mb-1">⚠️ Domain mismatch</p>
@@ -166,8 +174,21 @@ export default function MpesaSettingsPage() {
                             className="w-full p-4 rounded-2xl bg-gray-50 border border-gray-100 focus:ring-4 focus:ring-melagri-primary/10 focus:bg-white focus:border-melagri-primary outline-none transition-all font-mono text-sm"
                         />
                         <p className="text-[10px] text-gray-400 mt-2">
-                            Will register: <code>{baseUrl || 'https://...'}/api/payment/mpesa/c2b-confirmation</code> and <code>/c2b-validation</code>
+                            Will register: <code>{baseUrl || 'https://...'}{C2B_CONFIRMATION_PATH}</code> and <code>{C2B_VALIDATION_PATH}</code>. Use https://www.melagri.com: the bare domain redirects, and Safaricom does not follow redirects.
                         </p>
+                    </div>
+
+                    <div>
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Short Code (optional)</label>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder={config?.shortCode ? String(config.shortCode) : 'Defaults to the store number in settings'}
+                            value={shortCode}
+                            onChange={(e) => setShortCode(e.target.value)}
+                            className="w-full p-4 rounded-2xl bg-gray-50 border border-gray-100 focus:bg-white focus:border-melagri-primary outline-none font-mono text-sm"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-2">For a Buy Goods till, use the store shortcode your Daraja production app was approved for (usually the same one STK push uses). Leave blank to use the server setting.</p>
                     </div>
 
                     <div>
