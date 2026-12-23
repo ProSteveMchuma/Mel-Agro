@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useContent } from "@/context/ContentContext";
 import Image from "next/image";
+import { PineCorner, SnowDrift, Snowfall } from "@/components/ChristmasDecor";
 
 export default function Hero() {
     const { banners } = useContent();
@@ -111,6 +112,10 @@ export default function Hero() {
                             </div>
                         </motion.div>
                     </AnimatePresence>
+
+                    <Snowfall className="z-10" />
+                    <PineCorner className="z-10 h-20 w-20 sm:h-44 sm:w-44 md:h-56 md:w-56" />
+                    <SnowDrift className="bottom-0 z-10 h-4 sm:h-7" />
 
                     {/* Slide Indicators */}
                     <div className="absolute bottom-4 left-5 sm:bottom-10 sm:left-10 md:left-20 z-20 flex gap-1 sm:gap-3 items-center">

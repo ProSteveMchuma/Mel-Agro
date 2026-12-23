@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import SmartSearch from "./SmartSearch";
 
 import Logo from "./Logo";
+import { ChristmasLights, SantaHat } from "./ChristmasDecor";
 import { FREE_SHIPPING_THRESHOLD } from '@/lib/delivery';
 
 export default function Header() {
@@ -62,9 +63,17 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300">
+    <header className="xmas-header sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300">
+      {/* Christmas bar: replaces the top bar during the season */}
+      <div className="xmas-only xmas-strip py-1.5 md:py-2">
+        <p className="container-custom text-center text-xs font-bold md:text-sm">
+          Merry Christmas and a Happy New Year from Mel-Agri
+          <span className="hidden font-medium md:inline"> · Free delivery on orders over KES {FREE_SHIPPING_THRESHOLD.toLocaleString()}</span>
+        </p>
+      </div>
+
       {/* Top Bar */}
-      <div className="bg-[#f0f9f1] py-1.5 md:py-2 border-b border-gray-100 hidden sm:block">
+      <div className="xmas-hide bg-[#f0f9f1] py-1.5 md:py-2 border-b border-gray-100 hidden sm:block">
         <div className="container-custom flex justify-center items-center">
           <p className="text-[10px] md:text-xs font-medium text-gray-700 uppercase tracking-widest">
             FREE delivery on orders over <span className="font-black text-green-700 underline decoration-green-300 decoration-2">KES {FREE_SHIPPING_THRESHOLD.toLocaleString()}</span>
@@ -78,8 +87,9 @@ export default function Header() {
         <div className="flex items-center gap-3 sm:gap-6 md:gap-8 justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2 md:gap-4 min-w-0 md:w-auto">
-            <Link href="/" className="group flex-shrink-0 origin-left transform scale-75 md:scale-100">
+            <Link href="/" className="group relative flex-shrink-0 origin-left transform scale-75 md:scale-100">
               <Logo />
+              <SantaHat className="-left-2 -top-3.5 h-6 w-8 -rotate-12" />
             </Link>
           </div>
 
@@ -285,6 +295,8 @@ export default function Header() {
       <div className="md:hidden container-custom py-2 pb-3 bg-white border-b border-gray-100">
         <SmartSearch />
       </div>
+
+      <ChristmasLights />
     </header>
   );
 }

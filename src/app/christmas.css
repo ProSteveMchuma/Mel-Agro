@@ -1,0 +1,105 @@
+/* Christmas theme. Active only while <html data-season="christmas"> (see src/lib/season.ts). */
+.xmas-only {
+  display: none;
+}
+
+html[data-season="christmas"] .xmas-only {
+  display: block;
+}
+
+html[data-season="christmas"] .xmas-hide {
+  display: none;
+}
+
+/* Room for the lights that hang below the sticky header. */
+html[data-season="christmas"] .xmas-header {
+  margin-bottom: 1.125rem;
+}
+
+.xmas-strip {
+  background: #a61b22;
+  color: #fff;
+}
+
+.xmas-lights {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 26px;
+  pointer-events: none;
+}
+
+.xmas-lights > span {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 160px 26px;
+}
+
+.xmas-lights-wire {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 1Q40 15 80 1Q120 15 160 1' fill='none' stroke='%23166534' stroke-width='1.5'/%3E%3Cg fill='%23166534'%3E%3Crect x='18' y='5' width='4' height='5'/%3E%3Crect x='58' y='5' width='4' height='5'/%3E%3Crect x='98' y='5' width='4' height='5'/%3E%3Crect x='138' y='5' width='4' height='5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.xmas-lights-a {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cellipse cx='20' cy='15' rx='4' ry='6' fill='%23dc2626'/%3E%3Cellipse cx='100' cy='15' rx='4' ry='6' fill='%2316a34a'/%3E%3C/svg%3E");
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+
+.xmas-lights-b {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cellipse cx='60' cy='15' rx='4' ry='6' fill='%23f59e0b'/%3E%3Cellipse cx='140' cy='15' rx='4' ry='6' fill='%23f97316'/%3E%3C/svg%3E");
+  animation: xmas-twinkle 2.4s ease-in-out -1.2s infinite;
+}
+
+@keyframes xmas-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-snow > i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: xmas-fall linear infinite;
+  will-change: transform;
+}
+
+.xmas-snow > i::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: var(--flake);
+  height: var(--flake);
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.8;
+}
+
+/* Each flake's box is as tall as the panel, so 100% is one full fall. */
+@keyframes xmas-fall {
+  to {
+    transform: translate3d(24px, calc(100% + 16px), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights > span {
+    animation: none;
+  }
+
+  html[data-season="christmas"] .xmas-snow {
+    display: none;
+  }
+}
+
+@media print {
+  html[data-season="christmas"] .xmas-only {
+    display: none;
+  }
+}
