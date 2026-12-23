@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Arizonia } from "next/font/google";
 import "./globals.css";
+import "./christmas.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { OrderProvider } from "@/context/OrderContext";
@@ -21,6 +22,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE_DESCRIPTION, SITE_SOCIAL_IMAGE, SITE_URL } from '@/lib/site';
 import ServiceWorkerCleanup from '@/components/ServiceWorkerCleanup';
+import { SEASON_SCRIPT } from '@/lib/season';
 
 
 const geistSans = Geist({
@@ -112,7 +114,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // The season script adds data-season to <html> before React hydrates.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SEASON_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${arizonia.variable} antialiased`}
       >

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import Logo from "./Logo";
+import { SnowDrift, Snowfall } from "./ChristmasDecor";
 import { whatsAppUrl, SUPPORT_PHONE_DISPLAY } from "@/lib/site";
 import { CASH_ON_DELIVERY_ENABLED } from "@/lib/payment-options";
 
 export default function Footer() {
     return (
-        <footer className="bg-[#1f2937] text-gray-300 py-10 sm:py-16 font-sans">
-            <div className="container-custom">
+        <footer className="relative bg-[#1f2937] text-gray-300 py-10 sm:py-16 font-sans">
+            <Snowfall />
+            <SnowDrift flip className="-top-px h-5 sm:h-8" />
+            <div className="container-custom relative">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 mb-10 sm:mb-16">
                     {/* Column 1: Brand */}
                     <div className="space-y-6">
