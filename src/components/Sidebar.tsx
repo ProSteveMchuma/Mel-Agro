@@ -18,7 +18,7 @@ const defaultCategories = [
     "Fertilizers",
     "Seeds",
     "Crop Protection Products",
-    "Veterinary Products",
+    "Animal Health",
     "Farm Tools"
 ];
 

@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     brandKeyFrom,
+    canonicalCategory,
+    categoryQueryValues,
     collapseBrandDisplays,
     findNearDuplicateBrand,
     normalizeDisplayField,
@@ -79,4 +81,12 @@ describe('catalog-normalize', () => {
             brandKey: 'bayer',
         });
     });
+});
+
+it('Veterinary Products is shown as Animal Health and still found under its old name', () => {
+  assert.equal(canonicalCategory('Veterinary Products'), 'Animal Health');
+  assert.equal(canonicalCategory(' veterinary products '), 'Animal Health');
+  assert.equal(canonicalCategory('Seeds'), 'Seeds');
+  assert.deepEqual(categoryQueryValues('Animal Health'), ['Animal Health', 'Veterinary Products']);
+  assert.deepEqual(categoryQueryValues('Seeds'), ['Seeds']);
 });

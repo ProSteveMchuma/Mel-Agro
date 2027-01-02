@@ -3,6 +3,18 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   turbopack: {},
   redirects: async () => [
+    // Veterinary Products was merged into Animal Health.
+    {
+      source: '/categories/veterinary-products',
+      destination: '/categories/animal-health',
+      permanent: true,
+    },
+    {
+      source: '/products',
+      has: [{ type: 'query', key: 'category', value: 'Veterinary Products' }],
+      destination: '/products?category=Animal%20Health',
+      permanent: true,
+    },
     {
       source: '/compare/online-agrovets-kenya',
       destination: '/',

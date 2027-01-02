@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { adminDb } from './firebase-admin';
 import type { Product } from '@/types';
-import { brandKeyFrom, collapseBrandDisplays } from '@/lib/catalog-normalize';
+import { brandKeyFrom, canonicalCategory, categoryQueryValues, collapseBrandDisplays } from '@/lib/catalog-normalize';
 
 function plainProduct(snapshot: FirebaseFirestore.DocumentSnapshot): Product {
     const data = snapshot.data() || {};
@@ -9,6 +9,7 @@ function plainProduct(snapshot: FirebaseFirestore.DocumentSnapshot): Product {
     return JSON.parse(JSON.stringify({
         id: snapshot.id,
         ...data,
+        category: canonicalCategory(data.category),
         brandKey: data.brandKey || brandKeyFrom(brand) || undefined,
         createdAt: (data.createdAt as { toDate?: () => Date } | undefined)?.toDate?.().toISOString(),
         updatedAt: (data.updatedAt as { toDate?: () => Date } | undefined)?.toDate?.().toISOString(),
@@ -20,7 +21,7 @@ export const getAllProductsServerCached = unstable_cache(
         const snapshot = await adminDb.collection('products').limit(Math.min(1000, Math.max(1, limitCount))).get();
         return snapshot.docs.filter(doc => doc.data().archived !== true).map(plainProduct);
     },
-    ['all-products-server'],
+    ['all-products-server', 'merged-categories'],
     { revalidate: 3600, tags: ['products'] },
 );
 
@@ -57,10 +58,10 @@ export const getProductsByTaxonomyCached = unstable_cache(
             return [...merged.values()].slice(0, cap).map(plainProduct);
         }
 
-        const snapshot = await adminDb.collection('products').where(field, '==', value).limit(cap).get();
+        const snapshot = await adminDb.collection('products').where('category', 'in', categoryQueryValues(value)).limit(cap).get();
         return snapshot.docs.filter(doc => doc.data().archived !== true).map(plainProduct);
     },
-    ['products-by-taxonomy'],
+    ['products-by-taxonomy', 'merged-categories'],
     { revalidate: 3600, tags: ['products'] },
 );
 
@@ -69,7 +70,7 @@ export const getProductByIdServerCached = unstable_cache(
         const snapshot = await adminDb.collection('products').doc(id).get();
         return snapshot.exists && snapshot.data()?.archived !== true ? plainProduct(snapshot) : undefined;
     },
-    ['product-by-id-server'],
+    ['product-by-id-server', 'merged-categories'],
     { revalidate: 900, tags: ['products'] },
 );
 
@@ -89,19 +90,19 @@ export const getUniqueBrandsCached = unstable_cache(
 export const getUniqueCategoriesCached = unstable_cache(
     async () => {
         const snapshot = await adminDb.collection('products').select('category').limit(1000).get();
-        return [...new Set(snapshot.docs.filter(doc => doc.data().archived !== true).map(doc => String(doc.data().category || '').trim()).filter(Boolean))].sort();
+        return [...new Set(snapshot.docs.filter(doc => doc.data().archived !== true).map(doc => canonicalCategory(doc.data().category)).filter(Boolean))].sort();
     },
-    ['unique-categories'],
+    ['unique-categories', 'merged-categories'],
     { revalidate: 3600, tags: ['products'] }
 );
 
 // Cached version of related products
 export const getRelatedProductsCached = unstable_cache(
     async (category: string, currentId: string) => {
-        const snapshot = await adminDb.collection('products').where('category', '==', category).limit(8).get();
+        const snapshot = await adminDb.collection('products').where('category', 'in', categoryQueryValues(category)).limit(8).get();
         return snapshot.docs.filter(doc => doc.id !== currentId && doc.data().archived !== true).map(plainProduct).slice(0, 4);
     },
-    ['related-products'],
+    ['related-products', 'merged-categories'],
     { revalidate: 3600, tags: ['products'] }
 );
 
@@ -111,7 +112,7 @@ export const getFeaturedProductsCached = unstable_cache(
         const snapshot = await adminDb.collection('products').where('featured', '==', true).limit(Math.min(12, Math.max(1, limitCount))).get();
         return snapshot.docs.filter(doc => doc.data().archived !== true).map(plainProduct);
     },
-    ['featured-products'],
+    ['featured-products', 'merged-categories'],
     { revalidate: 3600, tags: ['products'] }
 );
 

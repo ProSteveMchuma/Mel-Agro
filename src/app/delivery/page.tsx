@@ -3,7 +3,8 @@ import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import Link from 'next/link';
 import MarketingPageView from '@/components/cms/MarketingPageView';
-import { DELIVERY_ZONES, FREE_SHIPPING_THRESHOLD } from '@/lib/delivery';
+import { FREE_SHIPPING_THRESHOLD } from '@/lib/delivery';
+import { getZonesServer } from '@/lib/delivery-server';
 import { getLiveCmsPage } from '@/lib/cms-pages-server';
 import type { MarketingBlocksPage } from '@/lib/cms-marketing';
 
@@ -14,14 +15,17 @@ export const metadata: Metadata = {
     alternates: { canonical: '/delivery' },
     openGraph: {
         title: 'Delivery Information | Mel-Agri',
-        description: 'Zone rates from Nairobi same-day to nationwide 1–4 days. Free Machakos pickup available.',
+        description: 'Zone rates from Nairobi next-day to nationwide 1–4 days. Free Machakos pickup available.',
         url: '/delivery',
     },
 };
 
+// Same live zones checkout charges from (admin Logistics), refreshed every 5 minutes.
+export const revalidate = 300;
+
 export default async function DeliveryInfo() {
-    const { content } = await getLiveCmsPage('delivery');
-    const zones = DELIVERY_ZONES.filter((z) => z.regions[0] !== 'Other');
+    const [{ content }, liveZones] = await Promise.all([getLiveCmsPage('delivery'), getZonesServer()]);
+    const zones = liveZones.filter((z) => !z.isFallback);
 
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
@@ -41,8 +45,7 @@ export default async function DeliveryInfo() {
                                     <div>
                                         <p className="text-gray-900 font-semibold text-sm">{zone.name}</p>
                                         <p className="text-xs text-gray-500 leading-snug">
-                                            {zone.regions.slice(0, 4).join(', ')}
-                                            {zone.regions.length > 4 ? `, +${zone.regions.length - 4} more` : ''}
+                                            {zone.regions.join(', ')}
                                         </p>
                                     </div>
                                     <span className="font-bold text-melagri-primary text-sm whitespace-nowrap">{zone.etaText}</span>

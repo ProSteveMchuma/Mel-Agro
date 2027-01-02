@@ -225,7 +225,7 @@ const DEFAULTS: Record<MarketingPageSlug, MarketingBlock[]> = {
       type: 'callout',
       data: {
         title: 'Free delivery',
-        body: 'On orders of KES 5,000 or more, country-wide. Exact rates show at checkout by county.',
+        body: 'On orders of KES 10,000 or more, country-wide. Exact rates show at checkout by county.',
         tone: 'green',
       },
     },

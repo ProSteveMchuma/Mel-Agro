@@ -27,6 +27,22 @@ export function taxonomyKeyFrom(val: unknown): string {
     return slugifyKey(display);
 }
 
+/** Retired categories, by key, and the category that replaced them. */
+const MERGED_CATEGORIES: Record<string, string> = {
+    'veterinary-products': 'Animal Health',
+};
+
+/** Category name shown in the shop: retired names become the category they merged into. */
+export function canonicalCategory(val: unknown): string {
+    return MERGED_CATEGORIES[taxonomyKeyFrom(val)] || String(val || '').trim();
+}
+
+/** Stored names to match when querying a category, so products still saved under a retired name are found. */
+export function categoryQueryValues(category: string): string[] {
+    const canonical = canonicalCategory(category);
+    return canonical === 'Animal Health' ? ['Animal Health', 'Veterinary Products'] : [canonical];
+}
+
 export function brandKeyFrom(val: unknown): string {
     return taxonomyKeyFrom(val);
 }

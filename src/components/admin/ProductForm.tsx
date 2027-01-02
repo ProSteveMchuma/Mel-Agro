@@ -15,7 +15,7 @@ interface ProductFormProps {
 }
 
 export default function ProductForm({ initialData, onSubmit, isSubmitting, title }: ProductFormProps) {
-    const [dynamicCategories, setDynamicCategories] = useState<string[]>(['Animal Feeds', 'Fertilizers', 'Seeds', 'Crop Protection Products', 'Veterinary Products', 'Farm Tools']);
+    const [dynamicCategories, setDynamicCategories] = useState<string[]>(['Animal Feeds', 'Fertilizers', 'Seeds', 'Crop Protection Products', 'Animal Health', 'Farm Tools']);
     const [knownBrands, setKnownBrands] = useState<string[]>([]);
     const [brandMode, setBrandMode] = useState<'pick' | 'new'>(initialData?.brand ? 'pick' : 'pick');
     const [newBrandDraft, setNewBrandDraft] = useState('');
@@ -27,7 +27,7 @@ export default function ProductForm({ initialData, onSubmit, isSubmitting, title
         getUniqueCategories()
             .then(cats => {
                 if (cats.length > 0) {
-                    const merged = Array.from(new Set([...cats, 'Animal Feeds', 'Fertilizers', 'Seeds', 'Crop Protection Products', 'Veterinary Products', 'Farm Tools'])).sort();
+                    const merged = Array.from(new Set([...cats, 'Animal Feeds', 'Fertilizers', 'Seeds', 'Crop Protection Products', 'Animal Health', 'Farm Tools'])).sort();
                     setDynamicCategories(merged);
                 }
             })

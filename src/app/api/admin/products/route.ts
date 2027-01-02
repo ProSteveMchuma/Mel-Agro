@@ -3,7 +3,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { requirePermission } from "@/lib/auth-server";
 import { z } from "zod";
 import { revalidateStorefrontCatalogue } from "@/lib/revalidate-catalogue";
-import { collapseBrandDisplays, normalizeDisplayField, resolveProductBrand } from "@/lib/catalog-normalize";
+import { canonicalCategory, collapseBrandDisplays, normalizeDisplayField, resolveProductBrand } from "@/lib/catalog-normalize";
 import { matchesBrandFilter, matchesPriceFilter, parsePriceBound } from "@/lib/admin-catalogue-filters";
 import { notifyBackInStock } from "@/lib/commerce-jobs";
 
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
     }, { status: 409 });
   }
   const { brand, brandKey } = brandResolved;
-  const category = normalizeDisplayField(input.data.category) || input.data.category;
+  const category = canonicalCategory(normalizeDisplayField(input.data.category) || input.data.category);
   const subCategory = normalizeDisplayField(input.data.subCategory);
   const productCode = normalizeDisplayField(input.data.productCode);
   const name = normalizeDisplayField(input.data.name) || input.data.name;

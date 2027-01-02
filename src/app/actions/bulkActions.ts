@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { ProductVariant } from '@/types';
 import {
+    canonicalCategory,
     brandKeyFrom,
     collapseBrandDisplays,
     normalizeDisplayField,
@@ -163,7 +164,7 @@ export async function uploadProductsFromExcel(formData: FormData) {
             }
 
             // 3. Metadata Extraction & Normalization — never invent a brand
-            const category = normalizeDisplayField(getRowValue(row, 'CATEGORY') || "Uncategorized") || "Uncategorized";
+            const category = canonicalCategory(normalizeDisplayField(getRowValue(row, 'CATEGORY') || "Uncategorized") || "Uncategorized");
             const subCategory = normalizeDisplayField(getRowValue(row, 'SUB CATEGORY', 'SUB-CATEGORY') || "");
             const rawBrand = getRowValue(row, 'BRAND', 'MANUFACTURER', 'Brand');
             const brandResolved = resolveProductBrand(rawBrand ?? "", knownBrands, { forceNewBrand: false });
