@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requirePermission } from '@/lib/auth-server';
 import { registerC2BUrls } from '@/lib/mpesa-server';
+import { C2B_CONFIRMATION_PATH, C2B_VALIDATION_PATH, forbiddenC2BUrlWord } from '@/lib/c2b-match';
 
 export async function POST(request: Request) {
     try {
@@ -25,8 +26,16 @@ export async function POST(request: Request) {
         if (callbackOrigin.protocol !== 'https:' && process.env.MPESA_ENV === 'production') return NextResponse.json({ success: false, message: 'Production callback URLs must use HTTPS.' }, { status: 400 });
         if (callbackOrigin.username || callbackOrigin.password || callbackOrigin.pathname !== '/' || callbackOrigin.search || callbackOrigin.hash) return NextResponse.json({ success: false, message: 'Enter only the site origin, for example https://melagri.com.' }, { status: 400 });
 
-        const confirmationURL = `${baseUrl.replace(/\/$/, '')}/api/payment/mpesa/c2b-confirmation`;
-        const validationURL = `${baseUrl.replace(/\/$/, '')}/api/payment/mpesa/c2b-validation`;
+        const origin = baseUrl.replace(/\/$/, '');
+        const confirmationURL = `${origin}${C2B_CONFIRMATION_PATH}`;
+        const validationURL = `${origin}${C2B_VALIDATION_PATH}`;
+        const blockedWord = forbiddenC2BUrlWord(confirmationURL) || forbiddenC2BUrlWord(validationURL);
+        if (blockedWord) {
+            return NextResponse.json({ success: false, message: `Safaricom rejects callback URLs containing "${blockedWord}". Use a different domain.` }, { status: 400 });
+        }
+        // Till (Buy Goods) callbacks are registered on the store number, which can differ from the STK shortcode.
+        const requestedShortCode = String(body.shortCode || '').replace(/\D/g, '');
+        const shortCode = requestedShortCode || process.env.MPESA_C2B_SHORTCODE || process.env.MPESA_SHORTCODE || '';
 
         if (!process.env.MPESA_CONSUMER_KEY) {
             return NextResponse.json({
@@ -39,6 +48,7 @@ export async function POST(request: Request) {
             confirmationURL,
             validationURL,
             responseType,
+            shortCode,
         });
 
         const success = data.ResponseCode === '0' || data.ResponseDescription?.toLowerCase().includes('success');
@@ -47,7 +57,7 @@ export async function POST(request: Request) {
             confirmationURL,
             validationURL,
             responseType,
-            shortCode: process.env.MPESA_SHORTCODE,
+            shortCode,
             registeredAt: new Date().toISOString(),
             registeredBy: auth.uid,
             registeredByEmail: auth.email,
@@ -57,7 +67,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({
             success,
-            message: data.ResponseDescription || data.errorMessage || (success ? 'C2B URLs registered' : 'Registration may have failed'),
+            message: registrationMessage(data, success),
             confirmationURL,
             validationURL,
             providerCode: data.ResponseCode || null,
@@ -89,6 +99,9 @@ export async function GET(request: Request) {
             confirmationURL: saved.confirmationURL || null,
             validationURL: saved.validationURL || null,
             responseType: saved.responseType || null,
+            shortCode: saved.shortCode || null,
+            urlBlockedBySafaricom: Boolean(forbiddenC2BUrlWord(String(saved.confirmationURL || '')) || forbiddenC2BUrlWord(String(saved.validationURL || ''))),
+            providerMessage: saved.response?.ResponseDescription || saved.response?.errorMessage || null,
             registeredAt: saved.registeredAt || null,
             registrationSuccessful: saved.success === true,
             environment: process.env.MPESA_ENV === 'production' ? 'production' : 'sandbox',
@@ -96,6 +109,8 @@ export async function GET(request: Request) {
                 consumerCredentials: Boolean(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET),
                 stkPush: Boolean(process.env.MPESA_SHORTCODE && process.env.MPESA_PASSKEY),
                 tillNumber: Boolean(process.env.MPESA_TILL_NUMBER),
+                c2bShortCode: Boolean(process.env.MPESA_C2B_SHORTCODE),
+                transactionStatusApi: Boolean(process.env.MPESA_INITIATOR_NAME && process.env.MPESA_INITIATOR_PASSWORD),
             },
         });
     } catch (error: any) {
@@ -104,4 +119,13 @@ export async function GET(request: Request) {
             { status: 500 }
         );
     }
+}
+
+function registrationMessage(data: any, success: boolean): string {
+    const base = data?.ResponseDescription || data?.errorMessage || (success ? 'C2B URLs registered' : 'Registration may have failed');
+    if (success) return base;
+    if (/duplicate|already/i.test(String(base))) {
+        return `${base}. In production Safaricom keeps the first URLs registered on a shortcode: delete them in the Daraja portal (Self Services > URL Management) or ask apisupport@safaricom.co.ke, then register again.`;
+    }
+    return base;
 }

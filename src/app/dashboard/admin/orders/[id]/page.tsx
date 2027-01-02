@@ -211,6 +211,24 @@ export default function AdminOrderDetailsPage() {
         void sendPromptRef.current(order.phone || '');
     }, [order?.id, order?.paymentStatus, order?.phone]);
 
+    const openVerifyModal = () => {
+        if (!order) return;
+        const codeFromOrder = order.claimedMpesaReceipt || (order.paymentMethod || '').match(/\(([A-Za-z0-9]{8,12})\)/)?.[1] || '';
+        setVerifyCode(String(codeFromOrder).toUpperCase());
+        setIsVerifyModalOpen(true);
+    };
+
+    const verifyOpened = useRef(false);
+    useEffect(() => {
+        if (!order?.id || verifyOpened.current || !canRecordPayment) return;
+        if (typeof window === 'undefined') return;
+        if (new URLSearchParams(window.location.search).get('verify') !== '1') return;
+        verifyOpened.current = true;
+        if (order.paymentStatus === 'Paid' || order.paymentStatus === 'Refunded') return;
+        openVerifyModal();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [order?.id, order?.paymentStatus, canRecordPayment]);
+
     const handleQueryStatus = async () => {
         if (!order) return;
         setMpesaActionLoading('query');
@@ -471,6 +489,33 @@ export default function AdminOrderDetailsPage() {
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7"></path></svg>
                 Back to Pulse
             </button>
+
+            {order.paymentStatus === 'Pending Verification' && (
+                <div className="flex flex-col gap-4 rounded-3xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p className="text-sm font-black text-amber-900">Payment waiting for verification</p>
+                        <p className="mt-1 text-xs text-amber-800">
+                            {order.claimedMpesaReceipt
+                                ? <>Customer sent M-Pesa code <span className="font-mono font-black">{order.claimedMpesaReceipt}</span> for KES {Number(order.total || 0).toLocaleString()}. Check it against the till SMS or statement, then approve.</>
+                                : <>No M-Pesa code on this order yet. Find the payment for KES {Number(order.total || 0).toLocaleString()} on the till statement and enter its code.</>}
+                        </p>
+                        {order.paymentVerificationWarning ? (
+                            <p className="mt-1 text-xs font-bold text-red-700">{order.paymentVerificationWarning}</p>
+                        ) : null}
+                    </div>
+                    {canRecordPayment ? (
+                        <button
+                            type="button"
+                            onClick={openVerifyModal}
+                            className="min-h-11 shrink-0 rounded-2xl bg-amber-500 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-white shadow-lg shadow-amber-500/20 hover:bg-amber-600 active:scale-95"
+                        >
+                            ✓ Verify payment
+                        </button>
+                    ) : (
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-800">Ask an admin with payment access to verify</p>
+                    )}
+                </div>
+            )}
 
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-12">
                 <div>
@@ -1251,11 +1296,7 @@ export default function AdminOrderDetailsPage() {
 
                                     {isMpesa && isUnpaid && canRecordPayment && (
                                         <button
-                                            onClick={() => {
-                                                const codeFromOrder = order.claimedMpesaReceipt || (order.paymentMethod || '').match(/\(([^)]+)\)/)?.[1] || '';
-                                                setVerifyCode(String(codeFromOrder).toUpperCase());
-                                                setIsVerifyModalOpen(true);
-                                            }}
+                                            onClick={openVerifyModal}
                                             className="w-full bg-amber-500 text-white py-3.5 rounded-2xl hover:bg-amber-600 transition-all font-black uppercase text-[10px] tracking-widest shadow-lg shadow-amber-500/10 active:scale-95"
                                         >
                                             ✓ Enter / Verify Transaction Code

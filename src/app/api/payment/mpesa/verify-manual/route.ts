@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { requirePermission } from '@/lib/auth-server';
 import { queryTransactionStatus } from '@/lib/mpesa-server';
 import { normalizeMpesaReceipt, isValidMpesaReceipt } from '@/lib/mpesa';
-import { notifyCustomerPaymentReceived } from '@/lib/payment-notifications';
+import { markOrderPaidWithReceipt } from '@/lib/mpesa-orders';
 
 export async function POST(request: Request) {
     try {
@@ -131,45 +131,43 @@ export async function POST(request: Request) {
             }
         }
 
-        await orderSnap.ref.update({
-            paymentStatus: 'Paid',
-            processingAt: new Date().toISOString(),
-            paymentMethod: order.paymentMethod || 'M-Pesa Till (manual)',
-            transactionId: transactionCode,
-            mpesaReceiptNumber: transactionCode,
-            status: order.status === 'Pending Payment' || !order.status ? 'Processing' : order.status,
-            stockReservationStatus: 'committed',
-            paidAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            manualVerifiedBy: auth.uid,
-            manualVerifiedAt: new Date().toISOString(),
-            manualVerificationAction: 'approved',
+        const c2bSnap = await adminDb.collection('c2bPayments').where('transID', '==', transactionCode).limit(1).get();
+        const c2b = c2bSnap.empty ? null : c2bSnap.docs[0].data();
+        if (c2b?.matchedOrderId && c2b.matchedOrderId !== orderId) {
+            return NextResponse.json(
+                { success: false, message: `Transaction code already used on order ${c2b.matchedOrderId}` },
+                { status: 409 }
+            );
+        }
+
+        const now = new Date().toISOString();
+        const method = order.paymentMethod && !/auto-detect/i.test(order.paymentMethod) ? order.paymentMethod : 'M-Pesa Till (manual)';
+        await markOrderPaidWithReceipt({
+            orderId,
+            order,
+            receipt: transactionCode,
+            amountPaid: c2b ? Number(c2b.amount) || order.total : order.total,
+            phone: order.phone,
+            transactionDate: c2b?.transTime ? String(c2b.transTime) : undefined,
+            paymentMethod: method,
             paymentResolvedVia: 'MANUAL_ADMIN_VERIFY',
-        });
-
-        await adminDb.collection('transactions').add({
-            orderId,
-            userId: order.userId || null,
-            amount: order.total,
-            receipt: transactionCode,
-            method: 'M-Pesa Till (manual)',
-            date: new Date().toISOString(),
-            status: 'Success',
-            recordedBy: `Admin (${auth.email})`,
-            verifiedBy: auth.uid,
-        });
-
-        await notifyCustomerPaymentReceived({
-            orderId,
-            order: {
-                ...order,
-                amountPaid: order.total,
-                mpesaReceiptNumber: transactionCode,
-                paymentMethod: order.paymentMethod || 'M-Pesa Till (manual)',
+            recordedBy: `Admin (${auth.email || auth.uid})`,
+            extraOrderFields: {
+                manualVerifiedBy: auth.uid,
+                manualVerifiedAt: now,
+                manualVerificationAction: 'approved',
+                paymentVerificationWarning: null,
             },
-            receipt: transactionCode,
-            method: order.paymentMethod || 'M-Pesa Till (manual)',
         });
+
+        if (c2bSnap.docs[0]) {
+            await c2bSnap.docs[0].ref.update({
+                status: 'Matched',
+                matchedOrderId: orderId,
+                matchReason: 'AdminVerified',
+                matchedAt: now,
+            });
+        }
 
         return NextResponse.json({
             success: true,

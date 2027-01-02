@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isValidMpesaReceipt, normalizeMpesaReceipt } from '@/lib/mpesa';
-import { markOrderPaidWithReceipt } from '@/lib/mpesa-orders';
+import { resolveClaimedReceipt } from '@/lib/receipt-claim-server';
 import { enforceRateLimit } from '@/lib/request-guard';
 import { authorizeOrderAction } from '@/lib/order-access-server';
-import { adminDb } from '@/lib/firebase-admin';
 
 export async function POST(
     request: Request,
@@ -43,39 +42,20 @@ export async function POST(
             return NextResponse.json({ success: false, message: 'This order was cancelled' }, { status: 409 });
         }
 
-        const c2bSnap = await adminDb.collection('c2bPayments').where('transID', '==', receipt).limit(1).get();
-        if (!c2bSnap.empty) {
-            const c2b = c2bSnap.docs[0].data();
-            if (c2b.matchedOrderId && c2b.matchedOrderId !== orderId) {
-                return NextResponse.json({
-                    success: false,
-                    message: 'This M-Pesa code is already linked to another order',
-                }, { status: 409 });
-            }
-
-            const amount = Number(c2b.amount || 0);
-            const orderTotal = Number(order.total || 0);
-            if (orderTotal > 0 && Math.abs(amount - orderTotal) < 1) {
-                await markOrderPaidWithReceipt({
-                    orderId,
-                    order,
-                    receipt,
-                    amountPaid: amount,
-                    phone: c2b.phone || order.phone,
-                    transactionDate: c2b.transTime || undefined,
-                    paymentMethod: order.paymentMethod || 'M-Pesa',
-                    paymentResolvedVia: 'ORDER_LINK_RECEIPT_C2B',
-                    recordedBy: 'Customer order link',
-                });
-                return NextResponse.json({ success: true, message: 'Payment confirmed' });
-            }
-        }
-
-        await auth.order.ref.update({
-            paymentStatus: 'Pending Verification',
-            claimedMpesaReceipt: receipt,
-            claimedMpesaReceiptAt: new Date().toISOString(),
+        const result = await resolveClaimedReceipt({
+            orderId,
+            order,
+            receipt,
+            actorId: null,
+            recordedBy: 'Customer order link',
+            resolvedVia: 'ORDER_LINK_RECEIPT_C2B',
         });
+        if (result.outcome === 'conflict') {
+            return NextResponse.json({ success: false, message: result.message }, { status: 409 });
+        }
+        if (result.outcome === 'paid') {
+            return NextResponse.json({ success: true, message: 'Payment confirmed' });
+        }
 
         return NextResponse.json({
             success: true,
