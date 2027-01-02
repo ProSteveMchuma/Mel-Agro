@@ -21,6 +21,7 @@ import { whatsAppUrl } from '@/lib/site';
 import BackInStockForm from '@/components/BackInStockForm';
 import RecentlyViewed from '@/components/RecentlyViewed';
 import { getDeliveryCost, KENYAN_COUNTIES, FREE_SHIPPING_THRESHOLD } from '@/lib/delivery';
+import { useShippingZones } from '@/hooks/useShippingZones';
 import { recordRecentlyViewed } from '@/lib/recently-viewed';
 import { useBehavior } from '@/context/BehaviorContext';
 import { skipImageOptimizer } from '@/lib/product-image';
@@ -96,7 +97,8 @@ export default function ProductDetails({ id, initialProduct, initialRelatedProdu
     const { addToCart } = useCart();
 
     const lineTotal = selectedPrice * quantity;
-    const deliveryEstimate = getDeliveryCost(estimateCounty || 'Nairobi', lineTotal);
+    const { zones: shippingZones } = useShippingZones();
+    const deliveryEstimate = getDeliveryCost(estimateCounty || 'Nairobi', lineTotal, shippingZones);
 
     const toggleWishlist = () => {
         if (inWishlist) {

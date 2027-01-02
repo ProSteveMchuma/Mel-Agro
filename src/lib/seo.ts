@@ -68,12 +68,6 @@ const CATEGORY_EDITORIAL: Record<string, CategoryEditorial> = {
         guidance: ['Seek a qualified diagnosis before choosing a treatment product.', 'Check species, indication, withdrawal period, storage, and label directions.', 'Never substitute catalogue suggestions for veterinary advice.'],
         faq: [{ question: 'Can I get veterinary diagnosis through the website?', answer: 'No. The website supports product discovery and ordering, but diagnosis and treatment decisions require a qualified veterinary professional.' }, { question: 'Does Mel-Agri deliver animal-health products countrywide?', answer: 'Eligible stocked products can be delivered across Kenya. Checkout provides the location-specific charge and estimate.' }],
     },
-    'veterinary-products': {
-        eyebrow: 'Verified products, professional decisions',
-        summary: 'Explore veterinary products available from Mel-Agri while keeping clinical decisions with qualified professionals. Compare brands, pack formats, availability, and registered product information.',
-        guidance: ['Confirm the animal species and professional diagnosis.', 'Follow registered label directions and withdrawal periods.', 'Contact a veterinarian for dosage, treatment, or substitution decisions.'],
-        faq: [{ question: 'Do product listings replace veterinary advice?', answer: 'No. Listings help with product discovery only. A veterinarian should make diagnosis, dosage, and treatment decisions.' }, { question: 'How do I see current stock?', answer: 'Each product page shows its current availability and selectable pack options where provided.' }],
-    },
     'animal-feeds': {
         eyebrow: 'Compare feeds by production need',
         summary: 'Browse animal-feed products and compare intended use, pack size, brand, price, and availability. Introduce or change feeding programmes with appropriate nutritional guidance.',

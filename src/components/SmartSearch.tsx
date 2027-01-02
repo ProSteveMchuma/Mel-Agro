@@ -18,7 +18,7 @@ export { searchProducts as fuzzySearch } from "@/lib/search";
 const INTENT_MAP: Record<string, string[]> = {
     "Crop Protection": ["kill", "pest", "insect", "weed", "disease", "fungus", "spray", "herbicide", "insecticide", "fungicide", "protection", "poison"],
     "Animal Feeds": ["cow", "cattle", "chicken", "poultry", "pig", "dairy", "animal", "feed", "livestock", "dog", "cat", "nutrition"],
-    "Veterinary Products": ["vet", "medicine", "vaccine", "treatment", "sick", "wound", "injection", "animal health"],
+    "Animal Health": ["vet", "medicine", "vaccine", "treatment", "sick", "wound", "injection", "animal health"],
     "Seeds": ["seed", "maize", "bean", "grow", "yield", "hybrid", "planting", "crop"],
     "Fertilizers": ["fertilizer", "soil", "nutrient", "npk", "manure", "dap", "can", "top dress", "booster"],
     "Farm Tools": ["tool", "equipment", "jembes", "panga", "shovels", "sprayer", "pump"],

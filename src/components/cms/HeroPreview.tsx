@@ -28,7 +28,7 @@ export default function HeroPreview({ banners }: { banners: HomepageBanner[] }) 
             image: "/images/kenyan-farmer-banner.jpg",
             tag: "WEEKLY OFFER",
             title: "Prepare Your Shamba For The Long Rains",
-            description: "Get certified hybrid maize seeds and planting fertilizers today.",
+            description: "The long rains start around March. Get certified hybrid maize seeds and planting fertilizers early.",
             primaryBtn: "Shop Now",
             primaryLink: "/categories/seeds",
           },

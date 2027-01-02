@@ -29,7 +29,7 @@ export default function ProductFaqs({ product }: ProductFaqsProps) {
         },
         {
             question: `How does Mel-Agri deliver ${name} to Nakuru, Eldoret, and other counties?`,
-            answer: `Mel-Agri delivers across Kenya from Machakos. Orders of KES 10,000 or more get free delivery. Below that, the fee depends on your county (about KES 200 in the Nairobi and Machakos zone, up to KES 750 elsewhere). You see the exact amount at checkout. Machakos pickup is free.`
+            answer: `Mel-Agri delivers across Kenya from Machakos. Orders of KES 10,000 or more get free delivery. Below that, the fee depends on your county (about KES 300 in the Nairobi and Machakos zone, up to KES 700 elsewhere). You see the exact amount at checkout. Machakos pickup is free.`
         }
     ];
 

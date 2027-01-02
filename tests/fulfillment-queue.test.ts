@@ -64,7 +64,7 @@ test('late orders are past the promise, and a wait is not late', () => {
     }, undefined, now);
     assert.equal(onTime.late, false);
     assert.equal(onTime.place, 'Nairobi');
-    assert.equal(onTime.etaText, 'Same day or next day');
+    assert.equal(onTime.etaText, 'Next day');
 
     const coastOnTime = fulfillmentQueueFacts({
         date: packedAt,

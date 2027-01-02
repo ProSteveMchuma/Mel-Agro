@@ -2,7 +2,7 @@ import { db } from './firebase';
 import { Product } from '@/types';
 export type { Product };
 import { collection, getDocs, doc, getDoc, query, where, limit, orderBy, startAfter, QueryConstraint } from 'firebase/firestore';
-import { brandKeyFrom, collapseBrandDisplays } from '@/lib/catalog-normalize';
+import { brandKeyFrom, canonicalCategory, categoryQueryValues, collapseBrandDisplays } from '@/lib/catalog-normalize';
 
 function toPlainValue(value: unknown): unknown {
     if (value === null || value === undefined) return value;
@@ -25,6 +25,7 @@ function productFromSnapshot(snapshot: { id: string; data: () => Record<string, 
     return toPlainValue({
         id: snapshot.id,
         ...data,
+        category: canonicalCategory(data.category),
         brandKey: data.brandKey || brandKeyFrom(brand) || undefined,
     }) as Product;
 }
@@ -42,7 +43,7 @@ export async function getProducts(options: {
         const constraints: QueryConstraint[] = [];
 
         if (options.category && options.category !== 'All') {
-            constraints.push(where("category", "==", options.category));
+            constraints.push(where("category", "in", categoryQueryValues(options.category)));
         }
 
         if (options.sortBy) {
@@ -79,7 +80,7 @@ export async function getProductsPage(
         const buildConstraints = (brandMode: 'key' | 'display' | 'none'): QueryConstraint[] => {
             const constraints: QueryConstraint[] = [];
             if (category && category !== 'All') {
-                constraints.push(where("category", "==", category));
+                constraints.push(where("category", "in", categoryQueryValues(category)));
             }
             if (brandMode === 'key' && brandKeys.length > 0) {
                 constraints.push(where("brandKey", "in", brandKeys));
@@ -153,7 +154,7 @@ export async function getUniqueCategories(): Promise<string[]> {
         snapshot.forEach(doc => {
             const data = doc.data();
             if (data.archived !== true && data.category && typeof data.category === 'string') {
-                categories.add(data.category);
+                categories.add(canonicalCategory(data.category));
             }
         });
         return Array.from(categories).sort();
@@ -193,7 +194,7 @@ export async function getRelatedProducts(category: string, currentId: string): P
 
         const qDirect = query(
             collection(db, "products"),
-            where("category", "==", category),
+            where("category", "in", categoryQueryValues(category)),
             limit(4)
         );
         const directSnapshot = await getDocs(qDirect);

@@ -15,8 +15,7 @@ export const CATEGORY_ICONS: Record<string, string> = {
     'Pesticides': '🛡️',
     'Equipment': '🚜',
     'Machinery': '🚜',
-    'Veterinary': '💊',
-    'Veterinary Products': '💊',
+    'Animal Health': '💊',
     'Farm Tools': '🛠️',
 };
 

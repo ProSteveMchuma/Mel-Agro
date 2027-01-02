@@ -17,8 +17,7 @@ const CATEGORY_MAP: Record<string, { image: string, icon: string }> = {
     'Pesticides': { image: 'https://images.unsplash.com/photo-1615485925763-867862f80930?q=80&w=400&auto=format&fit=crop', icon: "🛡️" },
     'Equipment': { image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=400&auto=format&fit=crop', icon: "🚜" },
     'Machinery': { image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=400&auto=format&fit=crop', icon: "🚜" },
-    'Veterinary': { image: 'https://images.unsplash.com/photo-1591130219388-ae3d1c17431b?q=80&w=400&auto=format&fit=crop', icon: "💊" },
-    'Veterinary Products': { image: 'https://images.unsplash.com/photo-1591130219388-ae3d1c17431b?q=80&w=400&auto=format&fit=crop', icon: "💊" },
+    'Animal Health': { image: 'https://images.unsplash.com/photo-1591130219388-ae3d1c17431b?q=80&w=400&auto=format&fit=crop', icon: "💊" },
     'Farm Tools': { image: 'https://images.unsplash.com/photo-1589923188900-85dae523342b?q=80&w=400&auto=format&fit=crop', icon: "🛠️" },
 };
 
@@ -39,7 +38,7 @@ export default function CategoryIcons({ categories: dynamicCategories = [] }: Ca
             { name: 'Fertilizers', image: 'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?q=80&w=400&auto=format&fit=crop', link: '/products?category=Fertilizers', icon: "📦" },
             { name: 'Seeds', image: 'https://images.unsplash.com/photo-1596733430284-f7437764b1a9?q=80&w=400&auto=format&fit=crop', link: '/products?category=Seeds', icon: "🌱" },
             { name: 'Crop Protection', image: 'https://images.unsplash.com/photo-1615485925763-867862f80930?q=80&w=400&auto=format&fit=crop', link: '/products?category=Crop%20Protection%20Products', icon: "🛡️" },
-            { name: 'Veterinary', image: 'https://images.unsplash.com/photo-1591130219388-ae3d1c17431b?q=80&w=400&auto=format&fit=crop', link: '/products?category=Veterinary%20Products', icon: "💊" },
+            { name: 'Animal Health', image: 'https://images.unsplash.com/photo-1591130219388-ae3d1c17431b?q=80&w=400&auto=format&fit=crop', link: '/products?category=Animal%20Health', icon: "💊" },
         ];
     return (
         <section className="py-12 bg-white rounded-t-[3rem] -mt-8 relative z-30">

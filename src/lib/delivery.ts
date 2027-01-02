@@ -28,17 +28,17 @@ export interface DeliveryZone {
 export const DELIVERY_ZONES: DeliveryZone[] = [
     {
         name: "Nairobi Region",
-        price: 200,
-        regions: ["Nairobi", "Kiambu", "Kajiado", "Machakos"],
+        price: 300,
+        regions: ["Nairobi", "Kajiado", "Machakos"],
         etaMinDays: 0,
         etaMaxDays: 1,
-        etaText: "Same day or next day",
+        etaText: "Next day",
         order: 1,
     },
     {
         name: "Central Region",
-        price: 350,
-        regions: ["Nyeri", "Murang'a", "Kirinyaga", "Nyandarua", "Embu", "Tharaka-Nithi", "Meru"],
+        price: 470,
+        regions: ["Nyeri", "Murang'a", "Kirinyaga", "Nyandarua", "Embu", "Tharaka-Nithi", "Meru", "Kiambu"],
         etaMinDays: 1,
         etaMaxDays: 2,
         etaText: "1–2 business days",
@@ -46,7 +46,7 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
     },
     {
         name: "Rift Valley",
-        price: 450,
+        price: 600,
         regions: ["Nakuru", "Uasin Gishu", "Narok", "Kericho", "Bomet", "Baringo", "Laikipia", "Nandi", "Elgeyo-Marakwet", "Trans-Nzoia", "Samburu", "Turkana", "West Pokot"],
         etaMinDays: 1,
         etaMaxDays: 2,

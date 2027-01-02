@@ -13,7 +13,7 @@ test('contains every Kenyan county exactly once across configured regions', () =
 test('maps town aliases and normalizes county punctuation', () => {
     assert.equal(getDeliveryCost('Eldoret', 0).zoneName, 'Rift Valley');
     assert.equal(getDeliveryCost('Muranga', 0).zoneName, 'Central Region');
-    assert.equal(getDeliveryCost("Murang'a", 0).cost, 350);
+    assert.equal(getDeliveryCost("Murang'a", 0).cost, 470);
 });
 
 test('applies free shipping at the threshold without changing ETA', () => {
@@ -27,6 +27,11 @@ test('uses the fallback zone for unknown locations', () => {
     const result = getDeliveryCost('Unknown place', 0);
     assert.equal(result.zoneName, 'Rest of Kenya');
     assert.equal(result.cost, 750);
+});
+
+test('no county is charged more than KES 700', () => {
+    const fees = KENYAN_COUNTIES.map((county) => getDeliveryCost(county, 0).cost);
+    assert.equal(Math.max(...fees), 700);
 });
 
 test('lists Naivasha as a town priced through Nakuru county', () => {
